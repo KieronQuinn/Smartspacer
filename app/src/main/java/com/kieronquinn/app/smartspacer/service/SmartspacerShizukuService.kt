@@ -470,23 +470,25 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
     }
 
     private fun setupCrashListener() = scope.launch {
-        activityManager.processDied().collect { uid ->
-            if(suppressCrash) return@collect
+        activityManager.processDied().collect { (uid, process) ->
+            if (suppressCrash) return@collect
             val userId = UserHandle.getUserHandleForUid(uid).getIdentifier()
             val packages = packageManager.getPackagesForUid(uid) ?: return@collect
             packages.forEach { pkg ->
-                onPackageDied(pkg, userId)
+                onPackageDied(pkg, process, userId)
             }
         }
     }
 
     @Synchronized
-    private fun onPackageDied(packageName: String, userId: Int) {
-        if(packageName == PACKAGE_ASI) {
-            if(userId != getUserId()) return
+    private fun onPackageDied(packageName: String, processName: String?, userId: Int) {
+        if (packageName == PACKAGE_ASI) {
+            if (userId != getUserId()) return
+            // If process name is provided, ignore non-main process dying
+            if (processName != null && processName != PACKAGE_ASI) return
             try {
                 crashListener?.onAsiStopped()
-            }catch (e: RemoteException){
+            } catch (e: RemoteException) {
                 //Remote process died
                 crashListener = null
             }
@@ -498,10 +500,10 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
             now - it > CRASH_BUFFER
         }
         timestamps.add(now)
-        if(timestamps.size >= CRASH_COUNT) {
+        if (timestamps.size >= CRASH_COUNT) {
             try {
                 crashListener?.onPackageCrashed(packageName)
-            }catch (e: RemoteException){
+            } catch (e: RemoteException) {
                 //Remote process died
                 crashListener = null
             }
