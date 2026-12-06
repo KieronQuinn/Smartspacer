@@ -14,11 +14,23 @@ import android.util.Log
 import androidx.core.os.BuildCompat.isAtLeastT
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
+import java.util.concurrent.ConcurrentHashMap
 
-fun IActivityManager.processDied() = callbackFlow<Int> {
+fun IActivityManager.processDied() = callbackFlow {
+    val processNameMap = ConcurrentHashMap<Int, String>()
+
+    try {
+        runningAppProcesses?.forEach { info ->
+            processNameMap[info.pid] = info.processName
+        }
+    } catch (e: Exception) {
+        // Process lookup failed, will fall back to assuming all deaths are for the main process
+    }
+
     val observer = object: IProcessObserver.Stub() {
         override fun onProcessDied(pid: Int, uid: Int) {
-            trySend(uid)
+            val processName = processNameMap.remove(pid)
+            trySend(uid to processName)
         }
 
         override fun onForegroundActivitiesChanged(
@@ -40,7 +52,9 @@ fun IActivityManager.processDied() = callbackFlow<Int> {
             packageName: String?,
             processName: String?
         ) {
-            //No-op
+            if (processName != null) {
+                processNameMap[pid] = processName
+            }
         }
     }
     registerProcessObserver(observer)

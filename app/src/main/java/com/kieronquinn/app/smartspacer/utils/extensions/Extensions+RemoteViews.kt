@@ -271,14 +271,28 @@ fun RemoteViews.apply(
     parent: ViewGroup,
     interactionListener: SmartspaceTargetInteractionListener
 ): View {
-    return if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val handler = interactionListener
-            .getInteractionHandler(null, interactionListener.shouldTrampolineLaunches())
-        Refine.unsafeCast<RemoteViewsHidden>(this).apply(context, parent, handler)
-    }else{
-        val handler = interactionListener
-            .getOnClickHandler(null, interactionListener.shouldTrampolineLaunches())
-        Refine.unsafeCast<RemoteViewsHidden>(this).apply(context, parent, handler)
+    return when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN -> {
+            val handler = interactionListener
+                .getInteractionHandler(null, interactionListener.shouldTrampolineLaunches())
+            try {
+                Refine.unsafeCast<RemoteViewsHidden>(this).apply(context, parent, handler)
+            } catch (e: NoSuchMethodError) {
+                val params = RemoteViewsHidden.ActionApplyParams()
+                    .withInteractionHandler(handler)
+                Refine.unsafeCast<RemoteViewsHidden>(this).apply(context, parent, params)
+            }
+        }
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val handler = interactionListener
+                .getInteractionHandler(null, interactionListener.shouldTrampolineLaunches())
+            Refine.unsafeCast<RemoteViewsHidden>(this).apply(context, parent, handler)
+        }
+        else -> {
+            val handler = interactionListener
+                .getOnClickHandler(null, interactionListener.shouldTrampolineLaunches())
+            Refine.unsafeCast<RemoteViewsHidden>(this).apply(context, parent, handler)
+        }
     }
 }
 

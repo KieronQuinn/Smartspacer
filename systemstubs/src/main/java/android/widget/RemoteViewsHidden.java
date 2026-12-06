@@ -52,6 +52,12 @@ public class RemoteViewsHidden extends RemoteViews {
         }
     }
 
+    public static class ActionApplyParams {
+        public ActionApplyParams withInteractionHandler(InteractionHandler handler) {
+            throw new RuntimeException("Stub!");
+        }
+    }
+
     public interface OnClickHandler {
         boolean onClickHandler(View view, PendingIntent pendingIntent, RemoteResponse response);
     }
@@ -81,6 +87,11 @@ public class RemoteViewsHidden extends RemoteViews {
 
     // >= 12
     public View apply(Context context, ViewGroup parent, InteractionHandler handler) {
+        throw new RuntimeException("Stub!");
+    }
+
+    // >= 17.2
+    public View apply(Context context, ViewGroup parent, ActionApplyParams params) {
         throw new RuntimeException("Stub!");
     }
 

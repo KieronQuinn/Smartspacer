@@ -13,8 +13,8 @@ plugins {
 
 apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 
-def tagName = '1.11.5'
-def tagCode = 1115
+def tagName = '1.11.6'
+def tagCode = 1116
 
 android {
     compileSdkVersion 37
