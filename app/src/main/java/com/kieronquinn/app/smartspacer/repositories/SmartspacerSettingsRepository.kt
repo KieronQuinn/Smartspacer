@@ -12,6 +12,7 @@ import com.kieronquinn.app.smartspacer.repositories.BaseSettingsRepository.Smart
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ComplicationOnPrimary
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedBackground
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedHideAddButton
+import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedMonetWidgetBackground
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedOpenMode
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.TargetCountLimit
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.TintColour
@@ -165,6 +166,11 @@ interface SmartspacerSettingsRepository {
     val expandedWidgetUseGoogleSans: SmartspacerSetting<Boolean>
 
     /**
+     *  Whether to force the use of Monet background in the widgets on the Expanded Smartspace
+     */
+    val expandedWidgetUseMonetBackground: SmartspacerSetting<ExpandedMonetWidgetBackground>
+
+    /**
      *  If/when to hide the add widgets button in Expanded Smartspace
      */
     val expandedHideAddButton: SmartspacerSetting<ExpandedHideAddButton>
@@ -288,6 +294,11 @@ interface SmartspacerSettingsRepository {
     val notificationWidgetTintColour: SmartspacerSetting<TintColour>
 
     /**
+     *  Whether to use the trampoline activity for the Lock Screen Notification "Widget"
+     */
+    val notificationWidgetTrampoline: SmartspacerSetting<Boolean>
+
+    /**
      *  Whether to show a Complication next to the primary (date) text where available
      */
     val complicationOnPrimary: SmartspacerSetting<ComplicationOnPrimary>
@@ -363,6 +374,12 @@ interface SmartspacerSettingsRepository {
         OVERLAY_ONLY(R.string.expanded_settings_hide_add_button_overlay_only),
         WHEN_LOCKED(R.string.expanded_settings_hide_add_button_when_locked),
         ALWAYS(R.string.expanded_settings_hide_add_button_always),
+    }
+
+    enum class ExpandedMonetWidgetBackground(@StringRes val label: Int) {
+        DISABLED(R.string.expanded_settings_widgets_monet_background_disabled),
+        SEMI_TRANSPARENT(R.string.expanded_settings_widgets_monet_background_semi_transparent),
+        OPAQUE(R.string.expanded_settings_widgets_monet_background_opaque)
     }
 
     enum class ComplicationOnPrimary(
@@ -469,6 +486,9 @@ class SmartspacerSettingsRepositoryImpl(
         private const val KEY_EXPANDED_WIDGETS_USE_GOOGLE_SANS = "expanded_widgets_use_google_sans"
         private const val DEFAULT_EXPANDED_WIDGETS_USE_GOOGLE_SANS = false
 
+        private const val KEY_EXPANDED_WIDGETS_USE_MONET_BACKGROUND = "expanded_widgets_use_monet_background"
+        private val DEFAULT_EXPANDED_WIDGETS_USE_MONET_BACKGROUND = ExpandedMonetWidgetBackground.DISABLED
+
         private const val KEY_EXPANDED_HIDE_ADD_BUTTON = "expanded_hide_add_button"
         private val DEFAULT_EXPANDED_HIDE_ADD_BUTTON = ExpandedHideAddButton.NEVER
 
@@ -535,6 +555,9 @@ class SmartspacerSettingsRepositoryImpl(
         private const val KEY_NOTIFICATION_WIDGET_TINT = "notification_widget_tint"
         private val DEFAULT_NOTIFICATION_WIDGET_TINT = TintColour.AUTOMATIC
 
+        private const val KEY_NOTIFICATION_WIDGET_TRAMPOLINE = "notification_widget_trampoline"
+        private val DEFAULT_NOTIFICATION_WIDGET_TRAMPOLINE = false
+
         private const val KEY_COMPLICATION_ON_PRIMARY = "complication_on_primary"
         private val DEFAULT_COMPLICATION_ON_PRIMARY = ComplicationOnPrimary.WEATHER_ONLY
 
@@ -577,6 +600,7 @@ class SmartspacerSettingsRepositoryImpl(
     override val expandedTintColour = enum(KEY_EXPANDED_TINT_COLOUR, DEFAULT_EXPANDED_TINT_COLOUR)
     override val expandedHasClickedAdd = boolean(KEY_EXPANDED_HAS_CLICKED_ADD, DEFAULT_EXPANDED_HAS_CLICKED_ADD)
     override val expandedWidgetUseGoogleSans = boolean(KEY_EXPANDED_WIDGETS_USE_GOOGLE_SANS, DEFAULT_EXPANDED_WIDGETS_USE_GOOGLE_SANS)
+    override val expandedWidgetUseMonetBackground = enum(KEY_EXPANDED_WIDGETS_USE_MONET_BACKGROUND, DEFAULT_EXPANDED_WIDGETS_USE_MONET_BACKGROUND)
     override val expandedHideAddButton = enum(KEY_EXPANDED_HIDE_ADD_BUTTON, DEFAULT_EXPANDED_HIDE_ADD_BUTTON)
     override val expandedMultiColumnEnabled = boolean(KEY_EXPANDED_MULTI_COLUMN_ENABLED, DEFAULT_EXPANDED_MULTI_COLUMN_ENABLED)
     override val expandedXposedEnabled = boolean(KEY_EXPANDED_XPOSED_ENABLED, DEFAULT_EXPANDED_XPOSED_ENABLED)
@@ -599,6 +623,7 @@ class SmartspacerSettingsRepositoryImpl(
     override val shizukuIgnoredVersion = long(KEY_SHIZUKU_IGNORED_VERSION, DEFAULT_SHIZUKU_IGNORED_VERSION)
     override val notificationWidgetServiceEnabled = boolean(KEY_NOTIFICATION_WIDGET_SERVICE_ENABLED, DEFAULT_NOTIFICATION_WIDGET_SERVICE_ENABLED)
     override val notificationWidgetTintColour = enum(KEY_NOTIFICATION_WIDGET_TINT, DEFAULT_NOTIFICATION_WIDGET_TINT)
+    override val notificationWidgetTrampoline = boolean(KEY_NOTIFICATION_WIDGET_TRAMPOLINE, DEFAULT_NOTIFICATION_WIDGET_TRAMPOLINE)
     override val complicationOnPrimary = enum(KEY_COMPLICATION_ON_PRIMARY, DEFAULT_COMPLICATION_ON_PRIMARY)
 
     private fun getDefaultSharedPrefsVersion(): Int {

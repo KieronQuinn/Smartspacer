@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.kieronquinn.app.smartspacer.components.smartspace
+package com.kieronquinn.app.smartspacer.components.smartspace.session
 
 import android.app.smartspace.ISmartspaceCallback
 import android.app.smartspace.SmartspaceConfig
@@ -22,7 +22,6 @@ import android.app.smartspace.SmartspaceTarget
 import android.app.smartspace.SmartspaceTargetEvent
 import android.content.Context
 import android.content.pm.ParceledListSlice
-import android.os.Binder
 import android.os.RemoteException
 import android.service.smartspace.ISmartspaceService
 import android.util.ArrayMap
@@ -224,14 +223,14 @@ class SmartspaceSession(
     ) :
         ISmartspaceCallback.Stub() {
         override fun onResult(result: ParceledListSlice<*>) {
-            val identity = Binder.clearCallingIdentity()
+            val identity = clearCallingIdentity()
             try {
                 if (DEBUG) {
                     Log.d(TAG, "CallbackWrapper.onResult ${config.uiSurface} result=" + result.list)
                 }
                 mExecutor.execute { mCallback.accept(result.list as List<SmartspaceTarget?>) }
             } finally {
-                Binder.restoreCallingIdentity(identity)
+                restoreCallingIdentity(identity)
             }
         }
     }

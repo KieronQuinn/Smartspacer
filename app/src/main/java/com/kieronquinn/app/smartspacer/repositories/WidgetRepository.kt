@@ -35,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +46,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import org.jetbrains.annotations.VisibleForTesting
 import kotlin.math.roundToInt
 
@@ -64,7 +68,7 @@ interface WidgetRepository {
     fun deallocateAppWidgetId(id: Int)
     fun bindAppWidgetIdIfAllowed(id: Int, provider: ComponentName, config: SmartspacerWidgetProvider.Config): Boolean
     fun createConfigIntentSender(appWidgetId: Int): IntentSender
-    fun clickAppWidgetIdView(appWidgetId: Int, identifier: String?, id: Int?)
+    suspend fun clickAppWidgetIdView(appWidgetId: Int, identifier: String?, id: Int?)
     @RequiresApi(Build.VERSION_CODES.S)
     fun loadRemoteCollectionItems(
         smartspacerId: String, appWidgetId: Int, identifier: String?, id: Int?
@@ -158,6 +162,7 @@ class WidgetRepositoryImpl(
 
     private fun setupDatabaseRefresh() {
         scope.launch {
+            yield()
             var widgetsCache = widgets.value
             widgets.collect {
                 widgetsCache?.forEach { target -> target.close() }
@@ -167,6 +172,7 @@ class WidgetRepositoryImpl(
     }
 
     private fun setupWidgets() = scope.launch {
+        yield()
         widgets.filterNotNull().debounce(250L).collect {
             handleWidgets(it)
         }
@@ -271,10 +277,8 @@ class WidgetRepositoryImpl(
         return appWidgetHost.getIntentSenderForConfigureActivityCompat(appWidgetId, 0)
     }
 
-    override fun clickAppWidgetIdView(appWidgetId: Int, identifier: String?, id: Int?) {
-        val hostView = appWidgetHostPool.firstOrNull {
-            it.appWidgetId == appWidgetId
-        } ?: return
+    override suspend fun clickAppWidgetIdView(appWidgetId: Int, identifier: String?, id: Int?) {
+        val hostView = getHostView(appWidgetId) ?: return
         when {
             identifier != null -> {
                 hostView.clickView(identifier)
@@ -283,7 +287,20 @@ class WidgetRepositoryImpl(
                 hostView.clickView(id)
             }
         }
-   }
+    }
+
+    private suspend fun getHostView(appWidgetId: Int): HeadlessAppWidgetHostView? {
+        return withTimeoutOrNull(2500L) {
+            while (coroutineContext.isActive) {
+                val view = synchronized(appWidgetHostPool) {
+                    appWidgetHostPool.firstOrNull { it.appWidgetId == appWidgetId }
+                }
+                if (view != null) return@withTimeoutOrNull view
+                delay(50L)
+            }
+            null
+        }
+    }
 
     @RequiresApi(Build.VERSION_CODES.S)
     override fun loadRemoteCollectionItems(

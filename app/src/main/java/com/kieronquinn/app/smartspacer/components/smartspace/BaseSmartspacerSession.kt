@@ -84,6 +84,7 @@ abstract class BaseSmartspacerSession<T, I>(
     open val uiSurface = flowOf(config.uiSurface)
     open val enablePeriodicUpdates = true
     open val supportsAodAudio = true
+    open val shouldNotifyClickEvent = true
 
     private val dispatcher by lazy {
         LifecycleRegistry(this)
@@ -258,7 +259,9 @@ abstract class BaseSmartspacerSession<T, I>(
 
     private fun onInteraction(target: SmartspaceTarget, actionId: String?) {
         val targetId = target.smartspaceTargetId
-        smartspaceRepository.notifyClickEvent(targetId, actionId)
+        if (shouldNotifyClickEvent) {
+            smartspaceRepository.notifyClickEvent(targetId, actionId)
+        }
     }
 
     private fun onDismiss(target: SmartspaceTarget) {

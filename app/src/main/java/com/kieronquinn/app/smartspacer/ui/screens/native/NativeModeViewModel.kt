@@ -13,6 +13,7 @@ import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepositor
 import com.kieronquinn.app.smartspacer.repositories.SystemSmartspaceRepository
 import com.kieronquinn.app.smartspacer.ui.base.BaseViewModel
 import com.kieronquinn.app.smartspacer.utils.extensions.getShizukuInstallIntent
+import com.kieronquinn.app.smartspacer.utils.extensions.getShizukuPackage
 import com.kieronquinn.app.smartspacer.utils.extensions.isPackageInstalled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import rikka.shizuku.ShizukuProvider
 
 abstract class NativeModeViewModel(scope: CoroutineScope?): BaseViewModel(scope) {
 
@@ -54,8 +54,11 @@ class NativeModeViewModelImpl(
     shizukuServiceRepository: ShizukuServiceRepository,
     private val settingsRepository: SmartspacerSettingsRepository,
     compatibilityRepository: CompatibilityRepository,
+    context: Context,
     scope: CoroutineScope? = null
 ): NativeModeViewModel(scope) {
+
+    private val shizukuPackage = context.getShizukuPackage()
 
     private val compatibility = flow {
         emit(compatibilityRepository.getCompatibilityReports())
@@ -89,13 +92,9 @@ class NativeModeViewModelImpl(
 
     override fun onOpenShizukuClicked(context: Context, isSetup: Boolean) {
         vmScope.launch {
-            val isInstalled = context.packageManager.isPackageInstalled(
-                ShizukuProvider.MANAGER_APPLICATION_ID
-            )
+            val isInstalled = context.packageManager.isPackageInstalled(shizukuPackage)
             val intent = if(isInstalled){
-                context.packageManager.getLaunchIntentForPackage(
-                    ShizukuProvider.MANAGER_APPLICATION_ID
-                )
+                context.packageManager.getLaunchIntentForPackage(shizukuPackage)
             }else{
                 getShizukuInstallIntent()
             } ?: return@launch

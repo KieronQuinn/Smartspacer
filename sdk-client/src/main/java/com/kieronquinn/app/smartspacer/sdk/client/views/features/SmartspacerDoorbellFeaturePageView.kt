@@ -40,11 +40,12 @@ class SmartspacerDoorbellFeaturePageView(context: Context): SmartspacerBaseFeatu
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) = with(binding) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         loopJob?.cancel()
-        val state = DoorbellState.fromTarget(target) ?: return
+        val state = DoorbellState.fromTarget(target) ?: return@with
         val tint = ColorStateList.valueOf(tintColour)
         smartspacePageDoorbell.displayedChild = state.index
         when(state){

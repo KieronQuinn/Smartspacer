@@ -12,8 +12,9 @@ import android.widget.RemoteViewsHidden.OnClickHandler
 import androidx.core.view.setPadding
 import com.kieronquinn.app.smartspacer.utils.appwidget.RoundedCornerEnforcement
 import com.kieronquinn.app.smartspacer.utils.extensions.setRecursiveLongClickListener
+import org.koin.core.component.KoinComponent
 
-open class RoundedCornersEnforcingAppWidgetHostView: AppWidgetHostViewHidden {
+open class RoundedCornersEnforcingAppWidgetHostView: AppWidgetHostViewHidden, KoinComponent {
 
     constructor(context: Context): super(context)
     constructor(
@@ -57,11 +58,13 @@ open class RoundedCornersEnforcingAppWidgetHostView: AppWidgetHostViewHidden {
     }
 
     private fun enforceRoundedCorners() {
+        val background: View? = RoundedCornerEnforcement.findBackground(
+            this
+        )
         if (mEnforcedCornerRadius <= 0) {
             resetRoundedCorners()
             return
         }
-        val background: View? = RoundedCornerEnforcement.findBackground(this)
         if (background == null || RoundedCornerEnforcement.hasAppWidgetOptedOut(this, background)) {
             resetRoundedCorners()
             return

@@ -135,12 +135,7 @@ class FlashlightTarget: SmartspacerTargetProvider() {
             PendingIntent.getActivity(
                 provideContext(),
                 NotificationId.FLASHLIGHT.ordinal,
-                Intent(provideContext(), FlashlightToggleActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
-                    addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-                },
+                FlashlightToggleActivity.getIntent(provideContext()),
                 PendingIntent_MUTABLE_FLAGS
             )
         }

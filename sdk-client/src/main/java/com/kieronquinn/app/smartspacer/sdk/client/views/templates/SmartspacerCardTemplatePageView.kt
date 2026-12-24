@@ -29,9 +29,10 @@ class SmartspacerCardTemplatePageView(context: Context): SmartspacerBaseTemplate
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         val template = target.templateData as SubCardTemplateData
         binding.smartspacePageCardText.setText(template.subCardText, tintColour)
         binding.smartspacePageCardIcon.setIcon(template.subCardIcon, tintColour)

@@ -228,6 +228,22 @@ class ExpandedSettingsFragment : BaseSettingsFragment(), BackAvailable, HideBott
                 ),
                 onChanged = viewModel::onUseGoogleSansChanged
             ),
+            GenericSettingsItem.Dropdown(
+                getString(R.string.expanded_settings_widgets_monet_background_title),
+                getString(
+                    R.string.expanded_settings_widgets_monet_background_content,
+                    getString(widgetsUseMonet.label)
+                ),
+                ContextCompat.getDrawable(
+                    requireContext(),
+                    R.drawable.ic_expanded_widget_monet
+                ),
+                widgetsUseMonet,
+                onSet = viewModel::onMonetBackgroundChanged,
+                SmartspacerSettingsRepository.ExpandedMonetWidgetBackground.entries
+            ) {
+                it.label
+            },
             GenericSettingsItem.SwitchSetting(
                 multiColumn,
                 getString(R.string.expanded_settings_enable_columns_title),

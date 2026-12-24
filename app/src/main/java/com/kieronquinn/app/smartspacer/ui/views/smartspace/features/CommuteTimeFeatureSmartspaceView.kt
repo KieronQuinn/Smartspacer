@@ -30,7 +30,8 @@ class CommuteTimeFeatureSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -43,6 +44,7 @@ class CommuteTimeFeatureSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         val image = target.baseAction?.extras?.getParcelableCompat(EXTRA_IMAGE, Bitmap::class.java)
             ?: return

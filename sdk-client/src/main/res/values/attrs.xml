@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <attr name="pageIndicatorDotColor" format="color" />
+    <attr name="pageIndicatorArrowBgColor" format="color" />
+    <attr name="pageIndicatorColor" format="color" />
+    <attr name="pageIndicatorFocusOutlineColor" format="color" />
+
     <declare-styleable name="TitleTypeface">
         <attr name="titleTypeface" format="string"/>
     </declare-styleable>

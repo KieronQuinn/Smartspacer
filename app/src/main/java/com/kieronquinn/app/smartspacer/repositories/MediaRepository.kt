@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 interface MediaRepository {
 
@@ -37,6 +38,7 @@ class MediaRepositoryImpl(private val context: Context): MediaRepository {
     }
 
     private fun setupMusicTarget() = scope.launch {
+        yield()
         mediaController.debounce(500L).collect {
             SmartspacerTargetProvider.notifyChange(context, MusicTarget::class.java)
             SmartspacerRequirementProvider.notifyChange(context, MusicPlayingRequirement::class.java)

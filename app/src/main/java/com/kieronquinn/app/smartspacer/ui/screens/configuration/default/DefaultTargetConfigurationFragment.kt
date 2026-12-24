@@ -70,15 +70,6 @@ class DefaultTargetConfigurationFragment: BaseSettingsFragment(), BackAvailable 
                 ContextCompat.getDrawable(requireContext(), R.drawable.ic_target_at_a_glance),
                 onClick = viewModel::onAtAGlanceClicked
             ),
-            if (showRemoteViewsWarning) {
-                GenericSettingsItem.Header(null, true)
-            } else null,
-            if (showRemoteViewsWarning) {
-                GenericSettingsItem.Card(
-                    ContextCompat.getDrawable(requireContext(), R.drawable.ic_warning),
-                    getString(R.string.target_default_settings_remote_views_warning)
-                )
-            } else null,
             GenericSettingsItem.Header(getString(R.string.target_default_settings_hide_title)),
             GenericSettingsItem.Card(
                 ContextCompat.getDrawable(requireContext(), R.drawable.ic_info),

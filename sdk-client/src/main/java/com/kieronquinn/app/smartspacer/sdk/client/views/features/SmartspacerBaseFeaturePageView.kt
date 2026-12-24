@@ -9,9 +9,11 @@ import android.widget.TextView
 import androidx.annotation.CallSuper
 import androidx.core.view.isVisible
 import androidx.viewbinding.ViewBinding
+import com.kieronquinn.app.smartspacer.sdk.annotations.LimitedNativeSupport
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageSubtitleAndActionBinding
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageSubtitleBinding
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageTitleBinding
+import com.kieronquinn.app.smartspacer.sdk.client.utils.animateForAod
 import com.kieronquinn.app.smartspacer.sdk.client.utils.setIcon
 import com.kieronquinn.app.smartspacer.sdk.client.utils.setOnClick
 import com.kieronquinn.app.smartspacer.sdk.client.utils.setText
@@ -29,16 +31,23 @@ abstract class SmartspacerBaseFeaturePageView<V : ViewBinding>(
     abstract val title: IncludeSmartspacePageTitleBinding?
     abstract val subtitle: SubtitleBinding
 
+    @OptIn(LimitedNativeSupport::class)
     @SuppressLint("RestrictedApi")
     @CallSuper
     override suspend fun setTarget(
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
+        val hideTitle = isAod && target.hideTitleOnAod
+        val hideSubtitle = isAod && target.hideSubtitleOnAod
         target.headerAction?.let {
             title?.smartspaceViewTitle?.setText(it.title, tintColour)
+            title?.smartspaceViewTitle?.animateForAod(hideTitle)
+            subtitle.subtitle.animateForAod(hideSubtitle)
+            subtitle.subtitleIcon.animateForAod(hideSubtitle)
             subtitle.subtitle.setText(it.subtitle, tintColour)
             val shouldTint = target.shouldHeaderTintIcon()
             val icon = it.icon?.let { icon ->

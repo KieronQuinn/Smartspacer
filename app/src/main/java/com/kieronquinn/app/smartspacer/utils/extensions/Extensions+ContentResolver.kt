@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
+import kotlin.coroutines.cancellation.CancellationException
 
 fun ContentResolver.registerContentObserverSafely(
     uri: Uri,
@@ -66,33 +67,34 @@ fun ContentResolver.queryAsFlow(
     selectionArgs: Array<String>? = null,
     sortOrder: String? = null
 ): Flow<Cursor> {
-    val client = acquireContentProviderClient(uri) ?: return flowOf()
+    var client = acquireUnstableContentProviderClient(uri)
+        ?: acquireContentProviderClient(uri)
+        ?: return flowOf()
     return observerAsFlow(uri).mapNotNull {
         try {
             client.query(uri, projection, selection, selectionArgs, sortOrder)
-        }catch (e: DeadObjectException){
-            null
-        }catch (e: SecurityException){
+        } catch (e: DeadObjectException) {
+            try { client.close() } catch (_: Exception) {}
+            // Re-acquire client in case provider process restarted
+            client = acquireUnstableContentProviderClient(uri)
+                ?: acquireContentProviderClient(uri)
+                        ?: return@mapNotNull null
+            try {
+                client.query(uri, projection, selection, selectionArgs, sortOrder)
+            } catch (_: Exception) {
+                null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             null
         }
     }.onCompletion {
         try {
             client.close()
-        }catch (e: DeadObjectException){
+        } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
-}
-
-fun ContentResolver.unsafeQueryAsFlow(
-    uri: Uri,
-    projection: Array<String>? = null,
-    selection: String? = null,
-    selectionArgs: Array<String>? = null,
-    sortOrder: String? = null
-): Flow<Cursor> {
-    return observerAsFlow(uri).mapNotNull {
-        querySafely(uri, projection, selection, selectionArgs, sortOrder)
     }
 }
 

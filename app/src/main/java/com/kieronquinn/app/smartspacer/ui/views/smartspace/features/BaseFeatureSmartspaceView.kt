@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Bundle
-import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -18,6 +17,7 @@ import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
 import com.kieronquinn.app.smartspacer.sdk.utils.ComplicationTemplate
 import com.kieronquinn.app.smartspacer.sdk.utils.TargetTemplate.Companion.FEATURE_ALLOWLIST_DOORBELL
 import com.kieronquinn.app.smartspacer.sdk.utils.TargetTemplate.Companion.FEATURE_ALLOWLIST_IMAGE
+import com.kieronquinn.app.smartspacer.ui.activities.TrampolineActivity
 import com.kieronquinn.app.smartspacer.ui.views.smartspace.SmartspaceView
 import com.kieronquinn.app.smartspacer.utils.extensions.takeEllipsised
 
@@ -67,7 +67,8 @@ abstract class BaseFeatureSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         val bestMaxLength = target.headerAction?.subtitle?.let { title ->
             val subtitle = if(supportsSubAction){
@@ -85,7 +86,7 @@ abstract class BaseFeatureSmartspaceView(
         remoteViews.setTextViewTextSize(
             R.id.smartspace_view_title, TypedValue.COMPLEX_UNIT_PX, titleSize
         )
-        remoteViews.setupOverflow(context, isList, textColour, overflowIntent)
+        remoteViews.setupOverflow(context, isList, textColour, overflowIntent, useTrampolineActivity)
         val enforcedHeightVisibility = if(isList) View.VISIBLE else View.GONE
         remoteViews.setViewVisibility(R.id.smartspace_view_enforced_height, enforcedHeightVisibility)
         target.headerAction?.let {
@@ -121,13 +122,15 @@ abstract class BaseFeatureSmartspaceView(
             context,
             R.id.smartspace_view_root,
             target.headerAction,
-            isList
+            isList,
+            useTrampolineActivity
         )
         remoteViews.setOnClickAction(
             context,
             R.id.smartspace_view_title,
             target.headerAction,
-            isList
+            isList,
+            useTrampolineActivity
         )
         val action = target.baseAction
         if(supportsSubAction && (action?.subtitle?.isNotEmpty() == true || action?.icon != null)){
@@ -142,7 +145,8 @@ abstract class BaseFeatureSmartspaceView(
                     context,
                     R.id.smartspace_view_action_icon,
                     action,
-                    isList
+                    isList,
+                    useTrampolineActivity
                 )
                 remoteViews.setViewVisibility(R.id.smartspace_view_action_icon, View.VISIBLE)
             }else{
@@ -157,13 +161,15 @@ abstract class BaseFeatureSmartspaceView(
                     context,
                     R.id.smartspace_view_action_text,
                     action,
-                    isList
+                    isList,
+                    useTrampolineActivity
                 )
                 remoteViews.setOnClickAction(
                     context,
                     R.id.smartspace_view_action_text,
                     target.baseAction,
-                    isList
+                    isList,
+                    useTrampolineActivity
                 )
                 remoteViews.setTextViewTextSize(
                     R.id.smartspace_view_action_text, TypedValue.COMPLEX_UNIT_PX, subtitleSize
@@ -186,12 +192,19 @@ abstract class BaseFeatureSmartspaceView(
         context: Context,
         id: Int,
         action: SmartspaceAction?,
-        isList: Boolean
+        isList: Boolean,
+        useTrampolineActivity: Boolean
     ) {
-        val intent = SmartspacerWidgetClickReceiver.createIntent(
-            context, targetId, surface, smartspaceAction = action?.stripData()
-        )
-        setOnClickIntent(context, targetId, id, intent, isList)
+        val intent = if (useTrampolineActivity) {
+            TrampolineActivity.createWidgetClickIntent(
+                context, targetId, surface, smartspaceAction = action?.stripData()
+            )
+        } else {
+            SmartspacerWidgetClickReceiver.createIntent(
+                context, targetId, surface, smartspaceAction = action?.stripData()
+            )
+        }
+        setOnClickIntent(context, targetId, id, intent, isList, useTrampolineActivity)
     }
 
     /**
@@ -199,11 +212,14 @@ abstract class BaseFeatureSmartspaceView(
      *  pending intent
      */
     private fun SmartspaceAction.stripData(): SmartspaceAction {
+        val showOnLockscreen = launchDisplayOnLockScreen
         return copy(
             icon = null,
             extras = Bundle.EMPTY,
             subItemInfo = null
-        )
+        ).apply {
+            launchDisplayOnLockScreen = showOnLockscreen
+        }
     }
 
     private fun Icon.tintIfNeeded(textColour: Int, shouldTint: Boolean) = apply {

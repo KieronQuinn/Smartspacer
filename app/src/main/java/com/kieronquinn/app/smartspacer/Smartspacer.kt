@@ -32,8 +32,6 @@ import com.kieronquinn.app.smartspacer.repositories.AlarmRepository
 import com.kieronquinn.app.smartspacer.repositories.AlarmRepositoryImpl
 import com.kieronquinn.app.smartspacer.repositories.AnalyticsRepository
 import com.kieronquinn.app.smartspacer.repositories.AnalyticsRepositoryImpl
-import com.kieronquinn.app.smartspacer.repositories.AppPredictionRepository
-import com.kieronquinn.app.smartspacer.repositories.AppPredictionRepositoryImpl
 import com.kieronquinn.app.smartspacer.repositories.AppWidgetRepository
 import com.kieronquinn.app.smartspacer.repositories.AppWidgetRepositoryImpl
 import com.kieronquinn.app.smartspacer.repositories.AtAGlanceRepository
@@ -82,6 +80,8 @@ import com.kieronquinn.app.smartspacer.repositories.PackageRepository
 import com.kieronquinn.app.smartspacer.repositories.PackageRepositoryImpl
 import com.kieronquinn.app.smartspacer.repositories.PluginRepository
 import com.kieronquinn.app.smartspacer.repositories.PluginRepositoryImpl
+import com.kieronquinn.app.smartspacer.repositories.PredictionRepository
+import com.kieronquinn.app.smartspacer.repositories.PredictionRepositoryImpl
 import com.kieronquinn.app.smartspacer.repositories.RecentTasksRepository
 import com.kieronquinn.app.smartspacer.repositories.RecentTasksRepositoryImpl
 import com.kieronquinn.app.smartspacer.repositories.RequirementsRepository
@@ -357,7 +357,7 @@ class Smartspacer: Application(), Configuration.Provider {
         single<AnalyticsRepository>(createdAtStart = true) { AnalyticsRepositoryImpl(get(), get()) }
         single<SmartspaceRepository> { SmartspaceRepositoryImpl(get(), get(), get(), get()) }
         single<TargetsRepository> { TargetsRepositoryImpl(get(), get()) }
-        single<AppPredictionRepository>(createdAtStart = true) { AppPredictionRepositoryImpl(
+        single<PredictionRepository>(createdAtStart = true) { PredictionRepositoryImpl(
             get(),
             get(),
             get()
@@ -451,7 +451,7 @@ class Smartspacer: Application(), Configuration.Provider {
         viewModel<SetupCompleteViewModel> { SetupCompleteViewModelImpl(get(), get()) }
         viewModel<EnhancedModeViewModel> { EnhancedModeViewModelImpl(get(), get(), get(), get(), get()) }
         viewModel<EnhancedModeRequestViewModel> { EnhancedModeRequestViewModelImpl(get(), get(), get(), get(), get()) }
-        viewModel<NativeModeViewModel> { NativeModeViewModelImpl(get(), get(), get(), get(), get(), get()) }
+        viewModel<NativeModeViewModel> { NativeModeViewModelImpl(get(), get(), get(), get(), get(), get(), get()) }
         viewModel<NativeModeSettingsViewModel> { NativeModeSettingsViewModelImpl(get(), get(), get()) }
         viewModel { NativeModePageLimitViewModel(get()) }
         viewModel<DonateViewModel> { DonateViewModelImpl(get(), get()) }
@@ -506,7 +506,8 @@ class Smartspacer: Application(), Configuration.Provider {
         viewModel<RestoreWidgetsViewModel> { RestoreWidgetsViewModelImpl(get(), get()) }
         viewModel<RestoreSettingsViewModel> { RestoreSettingsViewModelImpl(get(), get()) }
         viewModel<CalendarTargetConfigurationViewModel> { CalendarTargetConfigurationViewModelImpl(get(), get(), get()) }
-        viewModel<DefaultTargetConfigurationViewModel> { DefaultTargetConfigurationViewModelImpl(get(), get(), get(), get()) }
+        viewModel<DefaultTargetConfigurationViewModel> { DefaultTargetConfigurationViewModelImpl(get(), get(),
+            get()) }
         viewModel<GmailComplicationConfigurationViewModel> { GmailComplicationConfigurationViewModelImpl(get(), get(), get()) }
         viewModel<RecentTaskRequirementConfigurationViewModel> { RecentTaskRequirementConfigurationViewModelImpl(get(), get(), get()) }
         viewModel<RecentTaskRequirementConfigurationAppPickerViewModel> { RecentTaskRequirementConfigurationAppPickerViewModelImpl(get(), get(), get()) }

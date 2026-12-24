@@ -18,6 +18,18 @@ import com.kieronquinn.app.smartspacer.utils.extensions.whenResumed
 
 class FlashlightToggleActivity: AppCompatActivity() {
 
+    companion object {
+        fun getIntent(context: Context): Intent {
+            return Intent(context, FlashlightToggleActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+                addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            }
+        }
+    }
+
     private val permissionRequest = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {

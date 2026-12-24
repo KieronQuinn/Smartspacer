@@ -17,25 +17,38 @@ class SmartspacerRemoteViewsPageView(
     SmartspacePageRemoteviewsBinding::inflate
 ) {
 
+    private var appWidgetHostViewCreator = { context: Context ->
+        AppWidgetHostView(context)
+    }
+
     override suspend fun setTarget(
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) = with(binding.root) {
         removeAllViews()
         val widgetContext = context.applicationContext
-        val host = AppWidgetHostView(widgetContext).apply {
+        val host = appWidgetHostViewCreator(widgetContext).apply {
             setAppWidget(-1, target.widget)
             updateAppWidget(
-                target.remoteViews?.wrap(widgetContext, tintColour == Color.BLACK)?.copy()
+                target.remoteViews?.copy()
+                    ?.wrap(widgetContext, tintColour == Color.BLACK)
             )
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+            layoutParams = LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.MATCH_PARENT
+            )
             isClickable = true
             isFocusable = true
             setOnClick(target, target.headerAction, interactionListener)
         }
         addView(host)
+    }
+
+    fun setAppWidgetHostViewCreator(creator: (Context) -> AppWidgetHostView) {
+        appWidgetHostViewCreator = creator
     }
 
 }

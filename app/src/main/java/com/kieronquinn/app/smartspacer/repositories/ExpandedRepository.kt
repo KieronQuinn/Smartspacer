@@ -2,28 +2,26 @@ package com.kieronquinn.app.smartspacer.repositories
 
 import android.app.prediction.AppTarget
 import android.app.prediction.AppTargetEvent
-import android.app.prediction.AppTargetId
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.IntentSender
-import android.content.pm.ParceledListSlice
 import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
-import android.os.Process
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import com.google.gson.annotations.SerializedName
-import com.kieronquinn.app.smartspacer.IAppPredictionOnTargetsAvailableListener
-import com.kieronquinn.app.smartspacer.ISmartspacerShizukuService
 import com.kieronquinn.app.smartspacer.components.smartspace.ExpandedSmartspacerSession.Item
 import com.kieronquinn.app.smartspacer.model.database.ExpandedAppWidget
 import com.kieronquinn.app.smartspacer.model.database.ExpandedCustomAppWidget
 import com.kieronquinn.app.smartspacer.repositories.ExpandedRepository.CustomExpandedAppWidgetConfig
 import com.kieronquinn.app.smartspacer.repositories.ExpandedRepository.ExpandedCustomWidgetBackup
+import com.kieronquinn.app.smartspacer.repositories.PredictionRepository.Companion.EXTRA_ADDED_WIDGETS
+import com.kieronquinn.app.smartspacer.repositories.PredictionRepository.Companion.toAppTarget
+import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedMonetWidgetBackground
 import com.kieronquinn.app.smartspacer.sdk.client.views.base.SmartspacerBasePageView
 import com.kieronquinn.app.smartspacer.ui.screens.expanded.ExpandedSession
 import com.kieronquinn.app.smartspacer.ui.screens.expanded.ExpandedSessionImpl
@@ -39,11 +37,9 @@ import com.kieronquinn.app.smartspacer.widget.ExpandedAppWidgetHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
@@ -53,6 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.parcelize.Parcelize
 import org.jetbrains.annotations.VisibleForTesting
 import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 
 interface ExpandedRepository {
 
@@ -75,6 +72,11 @@ interface ExpandedRepository {
      *  Whether to force the use of Google Sans in the widgets on the Expanded Screen
      */
     val widgetUseGoogleSans: Boolean
+
+    /**
+     *  Whether to force the use of Monet background the widgets on the Expanded Screen
+     */
+    val widgetUseMonetBackground: ExpandedMonetWidgetBackground
 
     /**
      *  Gets stored [ExpandedAppWidget]s, which map [AppWidgetProviderInfo] components to IDs
@@ -192,7 +194,7 @@ class ExpandedRepositoryImpl(
     private val settings: SmartspacerSettingsRepository,
     private val databaseRepository: DatabaseRepository,
     private val widgetRepository: WidgetRepository,
-    private val shizukuServiceRepository: ShizukuServiceRepository,
+    private val predictionRepository: PredictionRepository,
     scope: CoroutineScope = MainScope()
 ): ExpandedRepository {
 
@@ -208,6 +210,9 @@ class ExpandedRepositoryImpl(
     private val widgetsUseGoogleSans = settings.expandedWidgetUseGoogleSans.asFlow()
         .stateIn(scope, SharingStarted.Eagerly, settings.expandedWidgetUseGoogleSans.getSync())
 
+    private val widgetsUseMonetBackground = settings.expandedWidgetUseMonetBackground.asFlow()
+        .stateIn(scope, SharingStarted.Eagerly, settings.expandedWidgetUseMonetBackground.getSync())
+
     @VisibleForTesting
     var appWidgetHost = ExpandedAppWidgetHost.create(widgetHostContext, 1).also {
         it.startListening()
@@ -215,6 +220,9 @@ class ExpandedRepositoryImpl(
 
     override val widgetUseGoogleSans: Boolean
         get() = widgetsUseGoogleSans.value
+
+    override val widgetUseMonetBackground: ExpandedMonetWidgetBackground
+        get() = widgetsUseMonetBackground.value
 
     override fun getExpandedAppWidgets(): Flow<List<ExpandedAppWidget>> {
         return databaseRepository.getExpandedAppWidgets()
@@ -346,7 +354,14 @@ class ExpandedRepositoryImpl(
             widget.spanY != null -> widget.spanY * widgetRowHeight
             else -> widget.provider.getHeight(context, availableWidth, widgetRowHeight)
         }
-        val cacheTag = CacheTag(appWidgetId, width, height, widget.useGoogleSans, sessionId)
+        val cacheTag = CacheTag(
+            appWidgetId,
+            width,
+            height,
+            widget.useGoogleSans,
+            widget.useMonet,
+            sessionId
+        )
         val widgetWidth = with(context.resources) {
             px(width).toFloat()
         }
@@ -379,13 +394,10 @@ class ExpandedRepositoryImpl(
 
     override suspend fun getPredictedWidgets(): List<AppWidgetProviderInfo> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
-        val widgetFlow = shizukuServiceRepository.runWithService {
-            it.getPredictedWidgets().map { predictions ->
-                predictions.toWidgets()
-            }
-        }.unwrap() ?: return emptyList()
-        return withTimeoutOrNull(2500L) {
-            widgetFlow.firstOrNull() ?: emptyList()
+        return withTimeoutOrNull(2500L.milliseconds) {
+           predictionRepository.getWidgetPredictions(getWidgetsForPredictor()).map {
+               it.targets.toWidgets()
+           }.first()
         } ?: emptyList()
     }
 
@@ -405,23 +417,6 @@ class ExpandedRepositoryImpl(
         }
     }
 
-    private fun ISmartspacerShizukuService.getPredictedWidgets() = callbackFlow {
-        val listener = object : IAppPredictionOnTargetsAvailableListener.Stub() {
-            override fun onTargetsAvailable(targets: ParceledListSlice<*>) {
-                targets as ParceledListSlice<AppTarget>
-                trySend(targets.list)
-            }
-        }
-        createWidgetPredictorSession(listener, getWidgetsForPredictor())
-        awaitClose {
-            try {
-                destroyWidgetPredictorSession()
-            }catch (e: IllegalStateException) {
-                //Already destroyed
-            }
-        }
-    }
-
     private suspend fun getWidgetsForPredictor(): Bundle {
         val providers = widgetRepository.getProviders()
         val widgets = expandedCustomAppWidgets.first().mapNotNull { widget ->
@@ -430,16 +425,8 @@ class ExpandedRepositoryImpl(
             }?.toAppTarget()?.wrapWithLocationInformation(widget.index, widget.spanX, widget.spanY)
         }
         return bundleOf(
-            "added_app_widgets" to ArrayList(widgets)
+            EXTRA_ADDED_WIDGETS to ArrayList(widgets)
         )
-    }
-
-    private fun AppWidgetProviderInfo.toAppTarget(): AppTarget {
-        return AppTarget.Builder(
-            AppTargetId("widget:${provider.packageName}"),
-            provider.packageName,
-            Process.myUserHandle()
-        ).setClassName(provider.className).build()
     }
 
     private fun AppTarget.wrapWithLocationInformation(
@@ -483,6 +470,7 @@ class ExpandedRepositoryImpl(
                     && it.key.height != cacheTag.height
                     && it.key.width != cacheTag.width
                     && it.key.useGoogleSans != cacheTag.useGoogleSans
+                    && it.key.useMonet != cacheTag.useMonet
         }
         toDestroy.forEach {
             appWidgetHost.destroyView(it.value)
@@ -495,6 +483,7 @@ class ExpandedRepositoryImpl(
         val width: Int,
         val height: Int,
         val useGoogleSans: Boolean,
+        val useMonet: ExpandedMonetWidgetBackground,
         val sessionId: String?
     )
 

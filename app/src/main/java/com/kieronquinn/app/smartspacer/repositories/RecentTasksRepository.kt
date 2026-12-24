@@ -1,22 +1,21 @@
 package com.kieronquinn.app.smartspacer.repositories
 
 import android.content.Context
-import com.kieronquinn.app.smartspacer.ITaskObserver
 import com.kieronquinn.app.smartspacer.components.smartspace.requirements.RecentTaskRequirement
 import com.kieronquinn.app.smartspacer.sdk.provider.SmartspacerRequirementProvider
+import com.kieronquinn.app.smartspacer.utils.extensions.taskObserver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 interface RecentTasksRepository {
 
@@ -26,32 +25,17 @@ interface RecentTasksRepository {
 
 class RecentTasksRepositoryImpl(
     private val context: Context,
-    private val shizukuServiceRepository: ShizukuServiceRepository,
+    shizuku: ShizukuServiceRepository,
     private val scope: CoroutineScope = MainScope()
 ): RecentTasksRepository {
 
-    override val recentTaskPackages = shizukuServiceRepository.isReady.flatMapLatest {
-        if(!it) return@flatMapLatest flowOf(emptyList())
-        getRecentTasks()
+    override val recentTaskPackages = shizuku.shizukuService.flatMapLatest { service ->
+        if(service == null) return@flatMapLatest flowOf(emptyList())
+        service.taskObserver().map { it.packages }
     }.flowOn(Dispatchers.IO).stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    private fun getRecentTasks(): Flow<List<String>> = callbackFlow {
-        val listener = object: ITaskObserver.Stub() {
-            override fun onTasksChanged(packages: MutableList<String>) {
-                trySend(packages)
-            }
-        }
-        shizukuServiceRepository.runWithService {
-            it.setTaskObserver(listener)
-        }
-        awaitClose {
-            shizukuServiceRepository.runWithServiceIfAvailable {
-                it.setTaskObserver(null)
-            }
-        }
-    }
-
     private fun setupListener() = scope.launch {
+        yield()
         recentTaskPackages.collect {
             SmartspacerRequirementProvider.notifyChange(context, RecentTaskRequirement::class.java)
         }

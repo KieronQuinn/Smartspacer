@@ -35,7 +35,8 @@ class CarouselTemplateSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -48,6 +49,7 @@ class CarouselTemplateSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         val item1 = template.carouselItems.getOrNull(0)
         val item2 = template.carouselItems.getOrNull(1)
@@ -62,7 +64,8 @@ class CarouselTemplateSmartspaceView(
             R.id.smartspace_view_carousel_column_1,
             R.id.smartspace_view_carousel_column_1_header,
             R.id.smartspace_view_carousel_column_1_icon,
-            R.id.smartspace_view_carousel_column_1_footer
+            R.id.smartspace_view_carousel_column_1_footer,
+            useTrampolineActivity
         )
         remoteViews.setupCarouselItem(
             context,
@@ -73,7 +76,8 @@ class CarouselTemplateSmartspaceView(
             R.id.smartspace_view_carousel_column_2,
             R.id.smartspace_view_carousel_column_2_header,
             R.id.smartspace_view_carousel_column_2_icon,
-            R.id.smartspace_view_carousel_column_2_footer
+            R.id.smartspace_view_carousel_column_2_footer,
+            useTrampolineActivity
         )
         remoteViews.setupCarouselItem(
             context,
@@ -84,7 +88,8 @@ class CarouselTemplateSmartspaceView(
             R.id.smartspace_view_carousel_column_3,
             R.id.smartspace_view_carousel_column_3_header,
             R.id.smartspace_view_carousel_column_3_icon,
-            R.id.smartspace_view_carousel_column_3_footer
+            R.id.smartspace_view_carousel_column_3_footer,
+            useTrampolineActivity
         )
         remoteViews.setupCarouselItem(
             context,
@@ -95,10 +100,15 @@ class CarouselTemplateSmartspaceView(
             R.id.smartspace_view_carousel_column_4,
             R.id.smartspace_view_carousel_column_4_header,
             R.id.smartspace_view_carousel_column_4_icon,
-            R.id.smartspace_view_carousel_column_4_footer
+            R.id.smartspace_view_carousel_column_4_footer,
+            useTrampolineActivity
         )
         remoteViews.setOnClickAction(
-            context, R.id.smartspace_view_carousel, isList, template.carouselAction
+            context,
+            R.id.smartspace_view_carousel,
+            isList,
+            template.carouselAction,
+            useTrampolineActivity
         )
     }
 
@@ -132,7 +142,8 @@ class CarouselTemplateSmartspaceView(
         columnId: Int,
         headerId: Int,
         iconId: Int,
-        footerId: Int
+        footerId: Int,
+        useTrampolineActivity: Boolean
     ) {
         if(item == null){
             setViewVisibility(columnId, View.GONE)
@@ -151,9 +162,9 @@ class CarouselTemplateSmartspaceView(
             setTextColor(footerId, textColour)
             setTextViewTextSize(footerId, COMPLEX_UNIT_PX, textSize)
         }
-        setOnClickAction(context, headerId, isList, item.tapAction)
-        setOnClickAction(context, iconId, isList, item.tapAction)
-        setOnClickAction(context, footerId, isList, item.tapAction)
+        setOnClickAction(context, headerId, isList, item.tapAction, useTrampolineActivity)
+        setOnClickAction(context, iconId, isList, item.tapAction, useTrampolineActivity)
+        setOnClickAction(context, footerId, isList, item.tapAction, useTrampolineActivity)
     }
 
 }

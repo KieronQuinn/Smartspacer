@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
+import android.os.PowerManager
 import android.util.AttributeSet
 import android.view.View
 import android.view.View.MeasureSpec.EXACTLY
@@ -27,9 +28,12 @@ import com.kieronquinn.app.smartspacer.sdk.client.BuildConfig
 import com.kieronquinn.app.smartspacer.sdk.client.R
 import com.kieronquinn.app.smartspacer.sdk.client.SmartspacerClient
 import com.kieronquinn.app.smartspacer.sdk.client.helper.SmartspacerHelper
+import com.kieronquinn.app.smartspacer.sdk.client.utils.animateForAod
 import com.kieronquinn.app.smartspacer.sdk.client.utils.getAttrColor
 import com.kieronquinn.app.smartspacer.sdk.client.utils.repeatOnAttached
 import com.kieronquinn.app.smartspacer.sdk.client.views.base.SmartspacerBasePageView.SmartspaceTargetInteractionListener
+import com.kieronquinn.app.smartspacer.sdk.client.views.indicator.Direction
+import com.kieronquinn.app.smartspacer.sdk.client.views.indicator.PageIndicatorArrowClickListener
 import com.kieronquinn.app.smartspacer.sdk.client.views.popup.BalloonPopupFactory
 import com.kieronquinn.app.smartspacer.sdk.client.views.popup.Popup
 import com.kieronquinn.app.smartspacer.sdk.client.views.popup.PopupFactory
@@ -45,10 +49,16 @@ import kotlin.math.roundToInt
 
 open class BcSmartspaceView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
-) : FrameLayout(context, attrs), SmartspaceTargetInteractionListener {
+) : FrameLayout(context, attrs), SmartspaceTargetInteractionListener,
+    PageIndicatorArrowClickListener {
 
     companion object {
         const val ACTION_TARGET_KEBAB_CLICKED = "target_kebab_clicked"
+
+        enum class TargetUpdateAnimation {
+            FADE,
+            SLIDE
+        }
     }
 
     open val config = SmartspaceConfig(
@@ -63,6 +73,8 @@ open class BcSmartspaceView @JvmOverloads constructor(
 
     private lateinit var viewPager: ViewPager
     private lateinit var indicator: PageIndicator
+
+    private val powerManager = context.getSystemService(PowerManager::class.java)
     private val adapter = CardPagerAdapter(this)
     private var scrollState = ViewPager.SCROLL_STATE_IDLE
     private var pendingTargets: List<SmartspaceTarget>? = null
@@ -79,8 +91,29 @@ open class BcSmartspaceView @JvmOverloads constructor(
         }
     }
 
-    //Defaults to Balloon factory, can be replaced if required
+    private val aodReceiver = object: BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            updateAodState()
+        }
+    }
+
+    /**
+     *  Factory to use when constructing popups.
+     *
+     *  Defaults to Balloon factory, can be replaced if required.
+     */
     var popupFactory: PopupFactory = BalloonPopupFactory
+
+    /**
+     *  Whether to show popup when long pressed. It's recommended to disable this if you are
+     *  building a lock screen.
+     */
+    var showPopup: Boolean = true
+
+    /**
+     *  Animation to use when updating. For legacy animation, use [TargetUpdateAnimation.SLIDE].
+     */
+    var targetUpdateAnimation: TargetUpdateAnimation = TargetUpdateAnimation.FADE
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -113,6 +146,8 @@ open class BcSmartspaceView @JvmOverloads constructor(
                 }
             }
         })
+
+        indicator.setArrowClickListener(this)
 
         onResume()
 
@@ -159,11 +194,26 @@ open class BcSmartspaceView @JvmOverloads constructor(
             IntentFilter(ACTION_TARGET_KEBAB_CLICKED),
             ContextCompat.RECEIVER_EXPORTED
         )
+        if (config.uiSurface == UiSurface.LOCKSCREEN) {
+            ContextCompat.registerReceiver(
+                context,
+                aodReceiver,
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                },
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            updateAodState()
+        }
         provider.onCreate()
     }
 
     override fun onDetachedFromWindow() {
         context.unregisterReceiver(kebabReceiver)
+        if (config.uiSurface == UiSurface.LOCKSCREEN) {
+            context.unregisterReceiver(aodReceiver)
+        }
         provider.onDestroy()
         super.onDetachedFromWindow()
     }
@@ -203,10 +253,16 @@ open class BcSmartspaceView @JvmOverloads constructor(
         pivotY = smartspaceHeight.toFloat() / 2f
     }
 
+    /**
+     *  Set the icon and text tint colour
+     */
     fun setTintColour(tintColour: Int) {
         adapter.setTintColour(tintColour)
     }
 
+    /**
+     *  Set whether to apply the shadow if the wallpaper is deemed to require it
+     */
     fun setApplyShadowIfRequired(applyShadowIfRequired: Boolean) {
         adapter.setApplyShadowIfRequired(applyShadowIfRequired)
     }
@@ -246,34 +302,52 @@ open class BcSmartspaceView @JvmOverloads constructor(
             oldCard.allViews.any { it is AppWidgetHostView }) return
 
         val animParent = viewPager.parent as ViewGroup
-        oldCard.measure(makeMeasureSpec(viewPager.width, EXACTLY), makeMeasureSpec(viewPager.height, EXACTLY))
+        oldCard.measure(
+            makeMeasureSpec(viewPager.width, EXACTLY),
+            makeMeasureSpec(viewPager.height, EXACTLY)
+        )
         oldCard.layout(viewPager.left, viewPager.top, viewPager.right, viewPager.bottom)
-        val shift = resources.getDimension(R.dimen.smartspace_dismiss_margin)
+
         val animator = AnimatorSet()
-        animator.play(
-            ObjectAnimator.ofFloat(
-                oldCard,
-                View.TRANSLATION_Y,
-                0f,
-                (-height).toFloat() - shift
-            )
-        )
-        animator.play(ObjectAnimator.ofFloat(oldCard, View.ALPHA, 1f, 0f))
-        animator.play(
-            ObjectAnimator.ofFloat(
-                viewPager,
-                View.TRANSLATION_Y,
-                height.toFloat() + shift,
-                0f
-            )
-        )
+        when (targetUpdateAnimation) {
+            TargetUpdateAnimation.FADE -> {
+                animator.play(ObjectAnimator.ofFloat(oldCard, View.ALPHA, 1f, 0f))
+                animator.play(ObjectAnimator.ofFloat(viewPager, View.ALPHA, 0f, 1f))
+            }
+            TargetUpdateAnimation.SLIDE -> {
+                val shift = resources.getDimension(R.dimen.smartspace_dismiss_margin)
+                animator.play(
+                    ObjectAnimator.ofFloat(
+                        oldCard,
+                        View.TRANSLATION_Y,
+                        0f,
+                        (-height).toFloat() - shift
+                    )
+                )
+                animator.play(ObjectAnimator.ofFloat(oldCard, View.ALPHA, 1f, 0f))
+                animator.play(
+                    ObjectAnimator.ofFloat(
+                        viewPager,
+                        View.TRANSLATION_Y,
+                        height.toFloat() + shift,
+                        0f
+                    )
+                )
+            }
+        }
+
         animator.addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationStart(animation: Animator) {
                 animParent.overlay.add(oldCard)
+                if (targetUpdateAnimation == TargetUpdateAnimation.FADE) {
+                    viewPager.alpha = 0f
+                }
             }
 
             override fun onAnimationEnd(animation: Animator) {
                 animParent.overlay.remove(oldCard)
+                viewPager.alpha = 1f
+                viewPager.translationY = 0f
                 runningAnimation = null
             }
         })
@@ -281,12 +355,13 @@ open class BcSmartspaceView @JvmOverloads constructor(
         animator.start()
     }
 
-    override fun onInteraction(target: SmartspaceTarget, actionId: String?) {
+    override fun onInteraction(target: SmartspaceTarget, unlock: Boolean, actionId: String?) {
         provider.onTargetInteraction(target, actionId)
     }
 
     @SuppressLint("RestrictedApi")
     override fun onLongPress(target: SmartspaceTarget): Boolean {
+        if (!showPopup) return false
         val current = adapter.getTargetAtPosition(viewPager.currentItem) ?: return false
         if(current != target) return false //Page has changed
         val background = context.getAttrColor(android.R.attr.colorBackground)
@@ -336,10 +411,25 @@ open class BcSmartspaceView @JvmOverloads constructor(
         }
     }
 
-    //https://stackoverflow.com/a/47104940/1088334
+    // https://stackoverflow.com/a/47104940/1088334
     private fun Int.getContrastColor(): Int {
         val a = 1 - (0.299 * Color.red(this) + 0.587 * Color.green(this) + 0.114 * Color.blue(this)) / 255
         return if (a < 0.5) Color.BLACK else Color.WHITE
+    }
+
+    private fun updateAodState() {
+        val isAod = !powerManager.isInteractive
+        adapter.setIsAod(isAod)
+        indicator.animateForAod(isAod)
+    }
+
+    override fun onArrowClick(direction: Direction) {
+        val count = viewPager.adapter?.count ?: return
+        val item = when (direction) {
+            Direction.START -> (viewPager.currentItem - 1).takeIf { it >= 0 }
+            Direction.END -> (viewPager.currentItem + 1).takeUnless { it >= count }
+        } ?: return
+        viewPager.setCurrentItem(item, true)
     }
 
 }

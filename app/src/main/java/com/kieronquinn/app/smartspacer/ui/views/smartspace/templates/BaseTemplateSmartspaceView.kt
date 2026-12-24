@@ -85,7 +85,8 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         val bestMaxLength = template.subtitleItem?.text?.text?.let { title ->
             val subtitle = if(supportsSubAction){
@@ -111,10 +112,18 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
             remoteViews.setTextColor(R.id.smartspace_view_primary_action_text, textColour)
             remoteViews.setTextViewTextSize(R.id.smartspace_view_primary_action_text, COMPLEX_UNIT_PX, titleSize)
             remoteViews.setOnClickAction(
-                context, R.id.smartspace_view_primary_action_icon, isList, template.primaryItem?.tapAction
+                context,
+                R.id.smartspace_view_primary_action_icon,
+                isList,
+                template.primaryItem?.tapAction,
+                useTrampolineActivity
             )
             remoteViews.setOnClickAction(
-                context, R.id.smartspace_view_primary_action_text, isList, template.primaryItem?.tapAction
+                context,
+                R.id.smartspace_view_primary_action_text,
+                isList,
+                template.primaryItem?.tapAction,
+                useTrampolineActivity
             )
             template.supplementalAlarmItem?.text?.let {
                 //Don't update the text on a weather target as it clears the date
@@ -122,20 +131,36 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
                     remoteViews.setTextViewText(R.id.smartspace_view_title, it.text)
                 }
                 remoteViews.setOnClickAction(
-                    context, R.id.smartspace_view_root, isList, template.supplementalAlarmItem?.tapAction
+                    context,
+                    R.id.smartspace_view_root,
+                    isList,
+                    template.supplementalAlarmItem?.tapAction,
+                    useTrampolineActivity
                 )
                 remoteViews.setOnClickAction(
-                    context, R.id.smartspace_view_title, isList, template.supplementalAlarmItem?.tapAction
+                    context,
+                    R.id.smartspace_view_title,
+                    isList,
+                    template.supplementalAlarmItem?.tapAction,
+                    useTrampolineActivity
                 )
             }
         } ?: run {
             remoteViews.setViewVisibility(R.id.smartspace_view_primary_action_icon, View.GONE)
             remoteViews.setViewVisibility(R.id.smartspace_view_primary_action_text, View.GONE)
             remoteViews.setOnClickAction(
-                context, R.id.smartspace_view_root, isList, template.primaryItem?.tapAction
+                context,
+                R.id.smartspace_view_root,
+                isList,
+                template.primaryItem?.tapAction,
+                useTrampolineActivity
             )
             remoteViews.setOnClickAction(
-                context, R.id.smartspace_view_title, isList, template.primaryItem?.tapAction
+                context,
+                R.id.smartspace_view_title,
+                isList,
+                template.primaryItem?.tapAction,
+                useTrampolineActivity
             )
             template.primaryItem?.text?.let {
                 //Don't update the text on a weather target as it clears the date
@@ -144,7 +169,7 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
                 }
             }
         }
-        remoteViews.setupOverflow(context, isList, textColour, overflowIntent)
+        remoteViews.setupOverflow(context, isList, textColour, overflowIntent, useTrampolineActivity)
         remoteViews.setTextColor(R.id.smartspace_view_title, textColour)
         remoteViews.setTextViewTextSize(R.id.smartspace_view_title, COMPLEX_UNIT_PX, titleSize)
         val enforcedHeightVisibility = if(isList) View.VISIBLE else View.GONE
@@ -171,10 +196,18 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
             remoteViews.setViewVisibility(R.id.smartspace_view_subtitle_icon, View.GONE)
         }
         remoteViews.setOnClickAction(
-            context, R.id.smartspace_view_subtitle_icon, isList, template.subtitleItem?.tapAction
+            context,
+            R.id.smartspace_view_subtitle_icon,
+            isList,
+            template.subtitleItem?.tapAction,
+            useTrampolineActivity
         )
         remoteViews.setOnClickAction(
-            context, R.id.smartspace_view_subtitle_text, isList, template.subtitleItem?.tapAction
+            context,
+            R.id.smartspace_view_subtitle_text,
+            isList,
+            template.subtitleItem?.tapAction,
+            useTrampolineActivity
         )
         if(supportsSubAction) {
             template.subtitleSupplementalItem?.text?.let {
@@ -203,13 +236,15 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
                 context,
                 R.id.smartspace_view_action_icon,
                 isList,
-                template.subtitleSupplementalItem?.tapAction
+                template.subtitleSupplementalItem?.tapAction,
+                useTrampolineActivity
             )
             remoteViews.setOnClickAction(
                 context,
                 R.id.smartspace_view_action_text,
                 isList,
-                template.subtitleSupplementalItem?.tapAction
+                template.subtitleSupplementalItem?.tapAction,
+                useTrampolineActivity
             )
         }
         val supplementalVisibility = if(template.supplementalLineItem != null){
@@ -237,13 +272,15 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
             context,
             R.id.smartspace_view_supplemental_icon,
             isList,
-            template.supplementalLineItem?.tapAction
+            template.supplementalLineItem?.tapAction,
+            useTrampolineActivity
         )
         remoteViews.setOnClickAction(
             context,
             R.id.smartspace_view_supplemental_text,
             isList,
-            template.supplementalLineItem?.tapAction
+            template.supplementalLineItem?.tapAction,
+            useTrampolineActivity
         )
     }
 
@@ -264,9 +301,10 @@ abstract class BaseTemplateSmartspaceView<T: BaseTemplateData>(
         context: Context,
         id: Int,
         isList: Boolean,
-        action: TapAction?
+        action: TapAction?,
+        useTrampolineActivity: Boolean
     ) {
-        setOnClickAction(context, id, targetId, surface, action, isList)
+        setOnClickAction(context, id, targetId, surface, action, isList, useTrampolineActivity)
     }
 
 }

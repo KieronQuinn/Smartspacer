@@ -31,7 +31,8 @@ class ListTemplateSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -44,6 +45,7 @@ class ListTemplateSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         template.subListIcon?.let {
             remoteViews.setImageViewIcon(R.id.smartspace_view_list_icon, it.tintIfNeeded(textColour))
@@ -52,7 +54,8 @@ class ListTemplateSmartspaceView(
             context,
             R.id.smartspace_view_list,
             isList,
-            template.subListAction
+            template.subListAction,
+            useTrampolineActivity
         )
         val item1 = template.subListTexts.getOrNull(0)
         remoteViews.setListItem(R.id.smartspace_view_list_item_1, item1, textColour, featureSize)

@@ -5,14 +5,10 @@ package com.kieronquinn.app.smartspacer.service
 import android.annotation.SuppressLint
 import android.app.IActivityManager
 import android.app.IActivityTaskManager
-import android.app.IApplicationThread
-import android.app.IProcessObserver
-import android.app.IServiceConnection
 import android.app.PendingIntent
 import android.app.prediction.AppPredictionContext
 import android.app.prediction.AppPredictionManager
-import android.app.prediction.AppPredictor
-import android.app.smartspace.ISmartspaceManager
+import android.app.smartspace.SmartspaceSessionId
 import android.content.AttributionSource
 import android.content.ComponentName
 import android.content.Context
@@ -32,33 +28,44 @@ import android.os.IBinder
 import android.os.IUserManager
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import android.os.RemoteException
 import android.os.UserHandle
 import android.system.Os
 import android.util.Log
 import com.kieronquinn.app.smartspacer.BuildConfig
-import com.kieronquinn.app.smartspacer.IAppPredictionOnTargetsAvailableListener
-import com.kieronquinn.app.smartspacer.IRunningAppObserver
-import com.kieronquinn.app.smartspacer.ISmartspacerCrashListener
 import com.kieronquinn.app.smartspacer.ISmartspacerShizukuService
-import com.kieronquinn.app.smartspacer.ITaskObserver
 import com.kieronquinn.app.smartspacer.Smartspacer.Companion.PACKAGE_KEYGUARD
+import com.kieronquinn.app.smartspacer.components.smartspace.session.SmartspaceSessionManager
+import com.kieronquinn.app.smartspacer.flow.IFlowCallback
+import com.kieronquinn.app.smartspacer.flow.IFlowSubscription
 import com.kieronquinn.app.smartspacer.model.appshortcuts.AppShortcutIcon
 import com.kieronquinn.app.smartspacer.model.appshortcuts.ShortcutQueryWrapper
-import com.kieronquinn.app.smartspacer.utils.appprediction.AppPredictionSessionWrapper
+import com.kieronquinn.app.smartspacer.model.ipc.CrashListenerEvent
+import com.kieronquinn.app.smartspacer.model.ipc.PredictorSessionEvent
+import com.kieronquinn.app.smartspacer.model.ipc.ProcessObserverEvent
+import com.kieronquinn.app.smartspacer.model.ipc.TaskObserverEvent
+import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityReport.Companion.PACKAGE_PIXEL_LAUNCHER
+import com.kieronquinn.app.smartspacer.repositories.PredictionRepository.PredictionSurface
 import com.kieronquinn.app.smartspacer.utils.context.ShellContext
-import com.kieronquinn.app.smartspacer.utils.extensions.bindServiceInstanceCompat
+import com.kieronquinn.app.smartspacer.utils.extensions.connectToIpc
+import com.kieronquinn.app.smartspacer.utils.extensions.foregroundProcess
 import com.kieronquinn.app.smartspacer.utils.extensions.getIdentifier
 import com.kieronquinn.app.smartspacer.utils.extensions.getIntent
 import com.kieronquinn.app.smartspacer.utils.extensions.getPrivilegedConfiguredNetworks
-import com.kieronquinn.app.smartspacer.utils.extensions.getTaskPackages
 import com.kieronquinn.app.smartspacer.utils.extensions.getUser
 import com.kieronquinn.app.smartspacer.utils.extensions.processDied
+import com.kieronquinn.app.smartspacer.utils.extensions.runWithClearedIdentity
+import com.kieronquinn.app.smartspacer.utils.extensions.taskPackages
 import com.kieronquinn.app.smartspacer.utils.extensions.toggleTorch
 import com.topjohnwu.superuser.internal.Utils
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import rikka.shizuku.SystemServiceHelper
 import java.util.concurrent.Executors
@@ -93,46 +100,14 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
     private val context = Utils.getContext()
     private val shellContext = ShellContext(context, false)
     private val scope = MainScope()
-    private var runningAppObserver: IRunningAppObserver? = null
-
-    private val processObserver = object: IProcessObserver.Stub() {
-        override fun onForegroundActivitiesChanged(
-            pid: Int,
-            uid: Int,
-            foregroundActivities: Boolean
-        ) {
-            if(!foregroundActivities) return
-            val packageName = activityManager.getPackageNameForPid(pid) ?: return
-            runningAppObserver?.onRunningAppChanged(packageName)
-        }
-
-        override fun onProcessDied(pid: Int, uid: Int) {
-            //No-op
-        }
-
-        override fun onForegroundServicesChanged(pid: Int, uid: Int, serviceTypes: Int) {
-            //No-op
-        }
-
-        override fun onProcessStarted(
-            pid: Int,
-            processUid: Int,
-            packageUid: Int,
-            packageName: String?,
-            processName: String?
-        ) {
-            //No-op
-        }
-    }
+    private var lastSmartspaceService: ComponentName? = null
 
     private val packageManager by lazy {
         context.packageManager
     }
 
-    private val systemSmartspaceManager by lazy {
-        val proxy = SystemServiceHelper.getSystemService("smartspace")
-        ISmartspaceManager.Stub.asInterface(proxy)
-    }
+    private val smartspaceSessionManagerLock = Any()
+    private var smartspaceSessionManager: SmartspaceSessionManager? = null
 
     private val launcherApps by lazy {
         val proxy = SystemServiceHelper.getSystemService("launcherapps")
@@ -165,15 +140,10 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
 
     private val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
 
-    private var appPredictionSession: AppPredictionSessionWrapper? = null
-    private var widgetPredictionSession: AppPredictionSessionWrapper? = null
-    private val appPredictionExecutor = Executors.newSingleThreadExecutor()
-    private val widgetPredictionExecutor = Executors.newSingleThreadExecutor()
-    private var lastTaskListPackages = emptyList<String>()
-    private var taskObserver: ITaskObserver? = null
+    private val executor = Executors.newSingleThreadExecutor()
     private var suppressCrash = false
     private val lastCrashTimestamps = HashMap<String, HashSet<Long>>()
-    private var crashListener: ISmartspacerCrashListener? = null
+    private val crashEvents = MutableSharedFlow<CrashListenerEvent>()
 
     private fun getUserHandle(): UserHandle {
         return context.getUser()
@@ -204,9 +174,21 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         killPackages: List<String>
     ) {
         val componentName = component.flattenToString()
+        lastSmartspaceService = component
         runCommand("cmd smartspace set temporary-service $userId $componentName 30000")
         if(killSystemUi || killPackages.isNotEmpty()) {
             killPackages(killSystemUi, killPackages)
+        }
+    }
+
+    private fun setLastSmartspaceService(userId: Int) {
+        lastSmartspaceService?.let {
+            setSmartspaceService(
+                it,
+                userId,
+                false,
+                emptyList()
+            )
         }
     }
 
@@ -221,98 +203,61 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         }
     }
 
-    override fun bindService(
-        serviceConnection: IBinder,
+    override fun smartspaceSessions(
         applicationThread: IBinder,
-        intent: Intent
-    ): Int {
-        return activityManager.bindServiceInstanceCompat(
-            context,
-            IServiceConnection.Stub.asInterface(serviceConnection),
-            IApplicationThread.Stub.asInterface(applicationThread),
-            null,
-            intent,
-            Context.BIND_AUTO_CREATE,
-            "com.android.systemui"
-        )
+        intent: Intent,
+        callback: IFlowCallback
+    ): IFlowSubscription {
+        return getSmartspaceSessionManager(applicationThread)
+            .smartspaceSessions(applicationThread, intent)
+            .connectToIpc(callback, scope)
     }
 
-    override fun unbindService(serviceConnection: IBinder) {
-        activityManager.unbindService(IServiceConnection.Stub.asInterface(serviceConnection))
-    }
-
-    override fun createAppPredictorSession(listener: IAppPredictionOnTargetsAvailableListener) {
-        if(Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        try {
-            appPredictionSession?.session?.destroy()
-        }catch(e: IllegalStateException) {
-            //Client has already been destroyed
-        }
-        val appPredictionContext = AppPredictionContext.Builder(context)
-            .setUiSurface("home")
-            .setPredictedTargetCount(10)
-            .build()
-        val callback = AppPredictor.Callback {
-            try {
-                listener.onTargetsAvailable(ParceledListSlice(it))
-            }catch (e: RemoteException){
-            }
-        }
-        try {
-            appPredictionSession = appPredictionManager?.createAppPredictionSession(
-                appPredictionContext
-            )?.also {
-                it.registerPredictionUpdates(appPredictionExecutor, callback)
-                it.requestPredictionUpdate()
-            }?.let {
-                AppPredictionSessionWrapper(it)
-            }
-        }catch (e: IllegalStateException){
-            //Client has already been destroyed
-        }
-    }
-
-    override fun destroyAppPredictorSession() {
-        appPredictionSession?.session?.destroy()
-    }
-
-    override fun createWidgetPredictorSession(
-        listener: IAppPredictionOnTargetsAvailableListener,
-        extras: Bundle
+    override fun destroySmartspaceSession(
+        applicationThread: IBinder,
+        intent: Intent,
+        sessionId: SmartspaceSessionId
     ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        try {
-            widgetPredictionSession?.session?.destroy()
-        }catch(e: IllegalStateException) {
-            //Client has already been destroyed
+        getSmartspaceSessionManager(applicationThread)
+            .destroySmartspaceSession(applicationThread, intent, sessionId)
+    }
+
+    private fun predictionSession(
+        surface: PredictionSurface,
+        extras: Bundle
+    ): Flow<PredictorSessionEvent> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return emptyFlow()
         }
-        val appPredictionContext = AppPredictionContext.Builder(context)
-            .setUiSurface("widgets")
-            .setExtras(extras)
-            .setPredictedTargetCount(20)
-            .build()
-        val callback = AppPredictor.Callback {
-            try {
-                listener.onTargetsAvailable(ParceledListSlice(it))
-            }catch (e: RemoteException){
-            }
-        }
-        try {
-            widgetPredictionSession = appPredictionManager?.createAppPredictionSession(
+        return channelFlow {
+            val appPredictionContext = AppPredictionContext.Builder(context)
+                .setUiSurface(surface.surface)
+                .setExtras(extras)
+                .setPredictedTargetCount(surface.limit)
+                .build()
+            val session = appPredictionManager?.createAppPredictionSession(
                 appPredictionContext
             )?.also {
-                it.registerPredictionUpdates(widgetPredictionExecutor, callback)
+                it.registerPredictionUpdates(executor) { targets ->
+                    trySend(PredictorSessionEvent(
+                        surface, ParceledListSlice(targets)
+                    ))
+                }
                 it.requestPredictionUpdate()
-            }?.let {
-                AppPredictionSessionWrapper(it)
             }
-        }catch (e: IllegalStateException){
-            //Client has already been destroyed
+            awaitClose {
+                session?.destroy()
+            }
         }
     }
 
-    override fun destroyWidgetPredictorSession() {
-        widgetPredictionSession?.session?.destroy()
+    override fun predictorSession(
+        surface: String,
+        extras: Bundle,
+        listener: IFlowCallback
+    ): IFlowSubscription {
+        return predictionSession(PredictionSurface.valueOf(surface), extras)
+            .connectToIpc(listener, scope)
     }
 
     override fun toggleTorch() = runWithClearedIdentity {
@@ -321,10 +266,6 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         }
         Unit
     }
-
-    /*override fun destroySmartspaceSession(sessionId: SmartspaceSessionId){
-        systemSmartspaceManager.destroySmartspaceSession(sessionId)
-    }*/
 
     override fun getShortcuts(query: ShortcutQueryWrapper): ParceledListSlice<ShortcutInfo> {
         val token = clearCallingIdentity()
@@ -446,27 +387,35 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         }
     }
 
-    @Synchronized
-    private fun <T> runWithClearedIdentity(block: () -> T): T {
-        val token = Binder.clearCallingIdentity()
-        return block().also {
-            Binder.restoreCallingIdentity(token)
-        }
+    override fun crashListener(listener: IFlowCallback): IFlowSubscription {
+        return crashEvents.connectToIpc(listener, scope)
     }
 
-    override fun setCrashListener(listener: ISmartspacerCrashListener?) {
-        this.crashListener = listener
-    }
-
-    override fun setTaskObserver(observer: ITaskObserver?) {
-        taskObserver = observer?.also {
-            it.onTasksChanged(lastTaskListPackages)
-        }
+    override fun taskObserver(callback: IFlowCallback): IFlowSubscription {
+        return activityTaskManager.taskPackages(getUserId()).map {
+            TaskObserverEvent(it)
+        }.connectToIpc(callback, scope)
     }
 
     override fun resolvePendingIntent(pendingIntent: PendingIntent?): Intent? {
         if(pendingIntent == null) return null
         return pendingIntent.getIntent()
+    }
+
+    private fun getSmartspaceSessionManager(
+        applicationThread: IBinder
+    ): SmartspaceSessionManager {
+        return synchronized (smartspaceSessionManagerLock) {
+            smartspaceSessionManager ?: SmartspaceSessionManager.get(
+                context,
+                scope,
+                activityManager,
+                applicationThread,
+                ::onAsiStopped
+            ).also {
+                smartspaceSessionManager = it
+            }
+        }
     }
 
     private fun setupCrashListener() = scope.launch {
@@ -480,19 +429,29 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         }
     }
 
+    private fun onAsiStopped() {
+        scope.launch {
+            crashEvents.emit(CrashListenerEvent.OnAsiStopped)
+        }
+    }
+
     @Synchronized
     private fun onPackageDied(packageName: String, processName: String?, userId: Int) {
-        if (packageName == PACKAGE_ASI) {
-            if (userId != getUserId()) return
-            // If process name is provided, ignore non-main process dying
-            if (processName != null && processName != PACKAGE_ASI) return
-            try {
-                crashListener?.onAsiStopped()
-            } catch (e: RemoteException) {
-                //Remote process died
-                crashListener = null
+        if (userId != getUserId()) return
+        // If process name is provided, ignore non-main process dying
+        if (processName != null && processName != packageName) return
+        when (packageName) {
+            PACKAGE_ASI -> {
+                onAsiStopped()
             }
-            return
+            PACKAGE_PIXEL_LAUNCHER if (!suppressCrash) -> {
+                // If the Pixel Launcher stops, it binds the wrong service, so quietly fix that
+                setLastSmartspaceService(userId)
+            }
+            PACKAGE_KEYGUARD if (!suppressCrash) -> {
+                // If SystemUI stops, it binds the wrong service, so quietly fix that
+                setLastSmartspaceService(userId)
+            }
         }
         val timestamps = lastCrashTimestamps[packageName] ?: HashSet()
         val now = System.currentTimeMillis()
@@ -501,30 +460,14 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         }
         timestamps.add(now)
         if (timestamps.size >= CRASH_COUNT) {
-            try {
-                crashListener?.onPackageCrashed(packageName)
-            } catch (e: RemoteException) {
-                //Remote process died
-                crashListener = null
+            scope.launch {
+                crashEvents.tryEmit(CrashListenerEvent.OnPackageCrashed(packageName))
             }
         }
         lastCrashTimestamps[packageName] = timestamps
     }
 
-    private fun setupTaskListener() = scope.launch {
-        activityTaskManager.getTaskPackages(getUserId()).collect {
-            lastTaskListPackages = it
-            try {
-                taskObserver?.onTasksChanged(it)
-            }catch (e: RemoteException){
-                //Task observer is dead
-                taskObserver = null
-            }
-        }
-    }
-
     init {
-        setupTaskListener()
         setupCrashListener()
         //Allow restricted settings automatically to help users who are using enhanced mode
         grantRestrictedSettings()
@@ -549,11 +492,10 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
         return wifiManager.getPrivilegedConfiguredNetworks(shellContext)
     }
 
-    @Synchronized
-    override fun setProcessObserver(observer: IBinder?) {
-        runningAppObserver = observer?.let {
-            IRunningAppObserver.Stub.asInterface(it)
-        }
+    override fun processObserver(callback: IFlowCallback): IFlowSubscription {
+        return activityManager.foregroundProcess().map {
+            ProcessObserverEvent(it)
+        }.connectToIpc(callback, scope)
     }
 
     override fun proxyContentProviderGetType(uri: Uri): String? {
@@ -614,21 +556,6 @@ class SmartspacerShizukuService: ISmartspacerShizukuService.Stub() {
                 )
             }
         }
-    }
-
-    init {
-        activityManager.registerProcessObserver(processObserver)
-    }
-
-    /**
-     *  Finds a given PID in the running apps and returns its process name, which seems to be the
-     *  package name.
-     */
-    private fun IActivityManager.getPackageNameForPid(pid: Int): String? {
-        val rawName = runningAppProcesses.find { it.pid == pid }?.processName
-        return if(rawName?.contains(":") == true){
-            rawName.substring(0, rawName.indexOf(":"))
-        }else rawName
     }
 
 }

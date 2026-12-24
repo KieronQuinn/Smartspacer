@@ -13,8 +13,8 @@ import com.kieronquinn.app.smartspacer.model.database.PinMode
 import com.kieronquinn.app.smartspacer.model.database.PinnedFallbackBehavior
 import com.kieronquinn.app.smartspacer.repositories.AppWidgetRepository
 import com.kieronquinn.app.smartspacer.repositories.DatabaseRepository
-import com.kieronquinn.app.smartspacer.repositories.TargetsRepository
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.TintColour
+import com.kieronquinn.app.smartspacer.repositories.TargetsRepository
 import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
 import com.kieronquinn.app.smartspacer.service.SmartspacerAccessibiltyService
 import com.kieronquinn.app.smartspacer.ui.activities.permission.accessibility.AccessibilityPermissionActivity
@@ -54,6 +54,7 @@ abstract class WidgetConfigurationViewModel: ViewModel() {
     abstract fun onAnimationChanged(enabled: Boolean)
     abstract fun onTintColourChanged(tintColour: TintColour)
     abstract fun onShadowChanged(enabled: Boolean)
+    abstract fun onActivityTrampolineChanged(enabled: Boolean)
     abstract fun onPaddingChanged(padding: Int)
     abstract fun onMaterialYouChanged(enabled: Boolean)
     abstract fun onPinModeChanged(mode: PinMode)
@@ -229,6 +230,12 @@ class WidgetConfigurationViewModelImpl(
     override fun onShadowChanged(enabled: Boolean) {
         updateAppWidget {
             copy(showShadow = enabled)
+        }
+    }
+
+    override fun onActivityTrampolineChanged(enabled: Boolean) {
+        updateAppWidget {
+            copy(useActivityTrampoline = enabled)
         }
     }
 

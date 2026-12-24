@@ -16,10 +16,7 @@ class FlashlightReceiver: BroadcastReceiver(), KoinComponent {
         shizukuServiceRepository.runWithServiceIfAvailable {
             it.toggleTorch()
         }.unwrap() ?: run {
-            context.startActivity(Intent(context, FlashlightToggleActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            })
+            context.startActivity(FlashlightToggleActivity.getIntent(context))
         }
     }
 

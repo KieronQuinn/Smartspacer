@@ -9,10 +9,12 @@ import android.widget.TextView
 import androidx.annotation.CallSuper
 import androidx.core.view.isVisible
 import androidx.viewbinding.ViewBinding
+import com.kieronquinn.app.smartspacer.sdk.annotations.LimitedNativeSupport
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageSubtitleAndActionBinding
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageSubtitleBinding
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageSupplementalBinding
 import com.kieronquinn.app.smartspacer.sdk.client.databinding.IncludeSmartspacePageTitleBinding
+import com.kieronquinn.app.smartspacer.sdk.client.utils.animateForAod
 import com.kieronquinn.app.smartspacer.sdk.client.utils.setIcon
 import com.kieronquinn.app.smartspacer.sdk.client.utils.setOnClick
 import com.kieronquinn.app.smartspacer.sdk.client.utils.setText
@@ -28,14 +30,18 @@ abstract class SmartspacerBaseTemplatePageView<V : ViewBinding>(
     abstract val subtitle: SubtitleBinding
     abstract val supplemental: IncludeSmartspacePageSupplementalBinding
 
+    @OptIn(LimitedNativeSupport::class)
     @SuppressLint("RestrictedApi")
     @CallSuper
     override suspend fun setTarget(
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
+        val hideTitle = isAod && target.hideTitleOnAod
+        val hideSubtitle = isAod && target.hideSubtitleOnAod
         with(target.templateData!!) {
             primaryItem?.takeIf {
                 it.loggingInfo?.featureType == SmartspaceTarget.FEATURE_WEATHER
@@ -58,6 +64,7 @@ abstract class SmartspacerBaseTemplatePageView<V : ViewBinding>(
             }
             binding.root.setOnClick(target, primaryItem?.tapAction, interactionListener)
             title?.smartspaceViewTitle?.isVisible = primaryItem != null
+            title?.smartspaceViewTitle?.animateForAod(hideTitle)
             subtitleItem?.let {
                 it.text?.let { text -> subtitle.subtitle.setText(text, tintColour) }
                 it.icon?.let { icon -> subtitle.subtitleIcon.setIcon(icon, tintColour) }
@@ -67,6 +74,8 @@ abstract class SmartspacerBaseTemplatePageView<V : ViewBinding>(
             subtitle.root.isVisible = subtitleItem != null
             subtitle.subtitle.isVisible = subtitleItem?.text != null
             subtitle.subtitleIcon.isVisible = subtitleItem?.icon != null
+            subtitle.subtitle.animateForAod(hideSubtitle)
+            subtitle.subtitleIcon.animateForAod(hideSubtitle)
             subtitleSupplementalItem?.let {
                 it.text?.let { text -> subtitle.action?.setText(text, tintColour) }
                 it.icon?.let { icon -> subtitle.actionIcon?.setIcon(icon, tintColour) }

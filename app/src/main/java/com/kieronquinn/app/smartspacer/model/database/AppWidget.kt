@@ -117,6 +117,11 @@ data class AppWidget(
      */
     @ColumnInfo("pinned_fallback_behavior")
     val pinnedFallbackBehavior: PinnedFallbackBehavior = PinnedFallbackBehavior.SHOW_DATE,
+    /**
+     *  Whether to use the activity-based trampoline rather than broadcast
+     */
+    @ColumnInfo("use_activity_trampoline")
+    val useActivityTrampoline: Boolean = false
 ): Parcelable {
 
     fun cloneWithId(newAppWidgetId: Int): AppWidget {
@@ -139,6 +144,7 @@ data class AppWidget(
         if(other.pinnedPageIndex != pinnedPageIndex) return false
         if(other.pinnedTargetId != pinnedTargetId) return false
         if(other.pinnedFallbackBehavior != pinnedFallbackBehavior) return false
+        if(other.useActivityTrampoline != useActivityTrampoline) return false
         return true
     }
 

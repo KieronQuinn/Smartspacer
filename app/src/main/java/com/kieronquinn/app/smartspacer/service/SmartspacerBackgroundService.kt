@@ -37,7 +37,7 @@ import com.kieronquinn.app.smartspacer.utils.extensions.displayOff
 import com.kieronquinn.app.smartspacer.utils.extensions.getDarkMode
 import com.kieronquinn.app.smartspacer.utils.extensions.isServiceRunning
 import com.kieronquinn.app.smartspacer.utils.extensions.lockscreenShowing
-import com.kieronquinn.app.smartspacer.utils.extensions.runningApp
+import com.kieronquinn.app.smartspacer.utils.extensions.processObserver
 import com.kieronquinn.app.smartspacer.utils.extensions.sendBroadcast
 import com.kieronquinn.app.smartspacer.utils.extensions.startForeground
 import com.kieronquinn.app.smartspacer.utils.extensions.whenCreated
@@ -66,7 +66,11 @@ class SmartspacerBackgroundService: LifecycleService() {
         fun startServiceIfNeeded(context: Context) {
             if(isServiceRunning(context)) return
             val intent = Intent(context, SmartspacerBackgroundService::class.java)
-            context.startService(intent)
+            try {
+                context.startService(intent)
+            }catch (e: Exception) {
+                //Not allowed to start
+            }
         }
 
         private fun isServiceRunning(context: Context): Boolean {
@@ -83,14 +87,14 @@ class SmartspacerBackgroundService: LifecycleService() {
     private var sessions = emptyMap<String, OemSmartspacerSession>()
 
     private val runningApp = shizukuServiceRepository.suiService.filterNotNull().flatMapLatest {
-        it.runningApp()
+        it.processObserver().map { event -> event.packageName }
     }.stateIn(lifecycleScope, SharingStarted.Eagerly, null)
 
     private val shizukuRunningApp = shizukuServiceRepository.shizukuService.flatMapLatest {
         if(it != null) {
             isUsingEnhancedModeAppListener = true
             notifications.cancelNotification(NotificationId.ENABLE_ACCESSIBILITY)
-            it.runningApp()
+            it.processObserver().map { event -> event.packageName }
         }else{
             isUsingEnhancedModeAppListener = false
             flowOf(null)

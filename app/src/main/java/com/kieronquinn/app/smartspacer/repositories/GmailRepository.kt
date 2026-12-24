@@ -9,8 +9,8 @@ import com.kieronquinn.app.smartspacer.repositories.GmailRepository.Label
 import com.kieronquinn.app.smartspacer.sdk.provider.SmartspacerComplicationProvider
 import com.kieronquinn.app.smartspacer.utils.extensions.hasPermission
 import com.kieronquinn.app.smartspacer.utils.extensions.map
+import com.kieronquinn.app.smartspacer.utils.extensions.queryAsFlow
 import com.kieronquinn.app.smartspacer.utils.extensions.querySafely
-import com.kieronquinn.app.smartspacer.utils.extensions.unsafeQueryAsFlow
 import com.kieronquinn.app.smartspacer.utils.gmail.GmailContract
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.VisibleForTesting
 
@@ -72,7 +73,7 @@ class GmailRepositoryImpl(
     private fun ActionData.getUnreadCount(): Flow<Int?> {
         if(!canRead()) return flowOf(null)
         val account = accountName ?: return flowOf(null)
-        return contentResolver.unsafeQueryAsFlow(
+        return contentResolver.queryAsFlow(
             GmailContract.Labels.getLabelsUri(account),
             projection = arrayOf(
                 GmailContract.Labels.CANONICAL_NAME,
@@ -132,6 +133,7 @@ class GmailRepositoryImpl(
     }
 
     private fun setupUnreadCounts() = scope.launch {
+        yield()
         unreadCounts.collect {
             currentUnreadCounts[it.first] = it.second
             SmartspacerComplicationProvider.notifyChange(

@@ -6,7 +6,6 @@ import com.kieronquinn.app.smartspacer.components.smartspace.targets.DefaultTarg
 import com.kieronquinn.app.smartspacer.components.smartspace.targets.DefaultTarget.TargetData
 import com.kieronquinn.app.smartspacer.components.smartspace.targets.DefaultTarget.TargetType
 import com.kieronquinn.app.smartspacer.model.database.TargetDataType
-import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository
 import com.kieronquinn.app.smartspacer.repositories.DataRepository
 import com.kieronquinn.app.smartspacer.sdk.provider.SmartspacerTargetProvider
 import com.kieronquinn.app.smartspacer.ui.activities.TrampolineActivity
@@ -15,7 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -35,7 +33,6 @@ abstract class DefaultTargetConfigurationViewModel(scope: CoroutineScope?): Base
     sealed class State {
         object Loading: State()
         data class Loaded(
-            val showRemoteViewsWarning: Boolean,
             val settings: List<HiddenTarget>
         ): State()
     }
@@ -47,7 +44,6 @@ abstract class DefaultTargetConfigurationViewModel(scope: CoroutineScope?): Base
 class DefaultTargetConfigurationViewModelImpl(
     private val navigation: ConfigurationNavigation,
     private val dataRepository: DataRepository,
-    compatibilityRepository: CompatibilityRepository,
     context: Context,
     scope: CoroutineScope? = null
 ): DefaultTargetConfigurationViewModel(scope) {
@@ -62,14 +58,8 @@ class DefaultTargetConfigurationViewModelImpl(
         }
     }
 
-    private val showRemoteViewsWarning = resumeBus.mapLatest {
-        compatibilityRepository.areGlanceRemoteViewsEnabledButDisabled()
-    }
-
-    override val state = combine(
-        data, showRemoteViewsWarning
-    ) { data, showRemoteViewsWarning ->
-        State.Loaded(showRemoteViewsWarning, data.getHiddenTargets())
+    override val state = data.mapLatest { data ->
+        State.Loaded(data.getHiddenTargets())
     }.stateIn(vmScope, SharingStarted.Eagerly, State.Loading)
 
     private fun TargetData.getHiddenTargets(): List<HiddenTarget> {

@@ -386,6 +386,13 @@ class WidgetConfigurationFragment: BoundFragment<FragmentWidgetConfigurationBind
                 onChanged = viewModel::onSurfaceChanged
             ),
             SwitchSetting(
+                widget.useActivityTrampoline,
+                getString(R.string.widget_configuration_use_trampoline_activity_title),
+                getString(R.string.widget_configuration_use_trampoline_activity_description),
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_edit_open_external),
+                onChanged = viewModel::onActivityTrampolineChanged
+            ),
+            SwitchSetting(
                 !widget.multiPage,
                 getString(R.string.widget_configuration_page_single_title),
                 getString(R.string.widget_configuration_page_single_content),

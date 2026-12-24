@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
 import com.kieronquinn.app.smartspacer.ISmartspacerShizukuService
@@ -16,6 +17,7 @@ import com.kieronquinn.app.smartspacer.Smartspacer
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationChannel
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationId
 import com.kieronquinn.app.smartspacer.components.smartspace.SmartspacerSmartspaceManager
+import com.kieronquinn.app.smartspacer.model.ipc.SmartspaceSessionEvent
 import com.kieronquinn.app.smartspacer.receivers.NativeDismissReceiver
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityReport.Companion.isNativeModeAvailable
 import com.kieronquinn.app.smartspacer.repositories.ShizukuServiceRepository.ShizukuServiceResponse
@@ -33,12 +35,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
@@ -233,37 +240,36 @@ class SystemSmartspaceRepositoryImpl(
         settings.enhancedMode.asFlow(),
         shizuku.isReady
     ) { enabled, ready ->
-        //Safety check - never enabled on < 12
-        if(Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@combine false
+        // Safety check - never enabled on < 12
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@combine false
         enabled && ready
     }.filter { it }.take(1)
 
     private fun setupService() = scope.launch {
-        shouldBeEnabled.collect {
-            setupSessions()
+        shouldBeEnabled.flatMapLatest {
+            getSession()
+        }.collect {
+            val converted = if (it.surface == UiSurface.HOMESCREEN) {
+                it.targets.map { target -> target.toSmartspaceTarget() }
+            } else {
+                it.targets.map { target -> target.toSmartspaceTarget() }
+            }
+            when(it.surface) {
+                UiSurface.HOMESCREEN -> _homeTargets.emit(converted)
+                UiSurface.LOCKSCREEN -> _lockTargets.emit(converted)
+                UiSurface.MEDIA_DATA_MANAGER -> _mediaTargets.emit(converted)
+                UiSurface.GLANCEABLE_HUB -> _hubTargets.emit(converted)
+                UiSurface.AMBIENT_CUE -> _ambientCueTargets.emit(converted)
+                UiSurface.DREAM -> _dreamTargets.emit(converted)
+            }
         }
     }
 
-    private suspend fun setupSessions() {
-        if(smartspaceManager.isAvailable) {
-            smartspaceManager.createSmartspaceSessions { surface, targets ->
-                scope.launch(Dispatchers.IO) {
-                    val converted = if (surface == UiSurface.HOMESCREEN) {
-                        targets.map { target -> target.toSmartspaceTarget() }
-                    } else {
-                        targets.map { target -> target.toSmartspaceTarget() }
-                    }
-                    when(surface) {
-                        UiSurface.HOMESCREEN -> _homeTargets.emit(converted)
-                        UiSurface.LOCKSCREEN -> _lockTargets.emit(converted)
-                        UiSurface.MEDIA_DATA_MANAGER -> _mediaTargets.emit(converted)
-                        UiSurface.GLANCEABLE_HUB -> _hubTargets.emit(converted)
-                        UiSurface.AMBIENT_CUE -> _ambientCueTargets.emit(converted)
-                        UiSurface.DREAM -> _dreamTargets.emit(converted)
-                    }
-                }
-            }
-        }
+    private suspend fun getSession(): Flow<SmartspaceSessionEvent> {
+        return if (smartspaceManager.isAvailable) {
+            smartspaceManager.createSmartspaceSessions()
+                .flowOn(Dispatchers.IO)
+        } else emptyFlow()
     }
 
     override fun dismissDefaultTarget(targetId: String) {

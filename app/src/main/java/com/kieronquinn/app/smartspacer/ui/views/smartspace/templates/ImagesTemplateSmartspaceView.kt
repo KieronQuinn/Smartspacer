@@ -37,7 +37,8 @@ class ImagesTemplateSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -50,13 +51,15 @@ class ImagesTemplateSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         val image = template.subImages.firstOrNull()
         remoteViews.setOnClickAction(
             context,
             R.id.smartspace_view_images,
             isList,
-            template.subImageAction
+            template.subImageAction,
+            useTrampolineActivity
         )
         template.subImageAction?.let {
             val aspectRatio = it.extras.getString(IMAGE_DIMENSION_RATIO) ?: return@let

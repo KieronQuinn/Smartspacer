@@ -7,8 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.view.ViewPropertyAnimator
 import android.window.SplashScreen
 import androidx.annotation.RestrictTo
+import androidx.core.view.isInvisible
 import com.kieronquinn.app.smartspacer.sdk.client.views.base.SmartspacerBasePageView.SmartspaceTargetInteractionListener
 import com.kieronquinn.app.smartspacer.sdk.client.views.base.SmartspacerBasePageView.SmartspaceTargetInteractionListener.Companion.launchAction
 import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceAction
@@ -28,7 +30,16 @@ private fun View.createActivityOptions(): Bundle {
 
 private fun ActivityOptions.setSplashStyle() = apply {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+        splashScreenStyle = SplashScreen.SPLASH_SCREEN_STYLE_ICON
+    }
+}
+
+@RestrictTo(RestrictTo.Scope.LIBRARY)
+fun View.animateForAod(isAod: Boolean) {
+    if (isInvisible == isAod) return
+    (tag as? ViewPropertyAnimator)?.cancel()
+    tag = animate().alpha(if (isAod) 0f else 1f).apply {
+        start()
     }
 }
 
@@ -54,7 +65,11 @@ fun View.setOnClick(
                         }, (viewForAnimation ?: this).createActivityOptions())
                     } catch (e: Exception) {
                         Log.e("Smartspacer", "Error firing intent", e)
-                        interactionListener?.onInteraction(target, action.id.toString())
+                        interactionListener?.onInteraction(
+                            target,
+                            !action.shouldShowOnLockScreen,
+                            action.id.toString()
+                        )
                     }
                 }
             }
@@ -69,7 +84,11 @@ fun View.setOnClick(
                             action.pendingIntent?.sendSafely()
                         }
                     } catch (e: Exception) {
-                        interactionListener?.onInteraction(target, action.id.toString())
+                        interactionListener?.onInteraction(
+                            target,
+                            !action.shouldShowOnLockScreen,
+                            action.id.toString()
+                        )
                     }
                 }
             }
@@ -78,7 +97,11 @@ fun View.setOnClick(
         if(launch != null) {
             interactionListener.launchAction(!action.shouldShowOnLockScreen) { launch() }
         }
-        interactionListener?.onInteraction(target, action.id.toString())
+        interactionListener?.onInteraction(
+            target,
+            !action.shouldShowOnLockScreen,
+            action.id.toString()
+        )
     }
 }
 
@@ -104,7 +127,11 @@ fun View.setOnClick(
                         }, (viewForAnimation ?: this).createActivityOptions())
                     } catch (e: Exception) {
                         Log.e("Smartspacer", "Error firing Intent", e)
-                        interactionListener?.onInteraction(target, action.id)
+                        interactionListener?.onInteraction(
+                            target,
+                            !action.launchDisplayOnLockScreen,
+                            action.id
+                        )
                     }
                 }
             }
@@ -120,7 +147,11 @@ fun View.setOnClick(
                         }
                     } catch (e: Exception) {
                         Log.e("Smartspacer", "Error firing PendingIntent", e)
-                        interactionListener?.onInteraction(target, action.id)
+                        interactionListener?.onInteraction(
+                            target,
+                            !action.launchDisplayOnLockScreen,
+                            action.id
+                        )
                     }
                 }
             }
@@ -129,7 +160,11 @@ fun View.setOnClick(
         if(launch != null) {
             interactionListener.launchAction(!action.launchDisplayOnLockScreen) { launch() }
         }
-        interactionListener?.onInteraction(target, action.id)
+        interactionListener?.onInteraction(
+            target,
+            !action.launchDisplayOnLockScreen,
+            action.id
+        )
     }
 }
 

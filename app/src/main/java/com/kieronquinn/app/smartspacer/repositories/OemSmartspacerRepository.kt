@@ -26,7 +26,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.yield
 import java.util.UUID
 
 interface OemSmartspacerRepository {
@@ -117,7 +119,7 @@ class OemSmartspacerRepositoryImpl(
             if(grants.isNotEmpty() && enabled) {
                 SmartspacerBackgroundService.startServiceIfNeeded(context)
             }
-        }.launchIn(scope)
+        }.onStart { yield() }.launchIn(scope)
     }
 
     init {
