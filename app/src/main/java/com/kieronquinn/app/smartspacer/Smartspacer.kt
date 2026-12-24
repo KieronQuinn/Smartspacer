@@ -506,7 +506,8 @@ class Smartspacer: Application(), Configuration.Provider {
         viewModel<RestoreWidgetsViewModel> { RestoreWidgetsViewModelImpl(get(), get()) }
         viewModel<RestoreSettingsViewModel> { RestoreSettingsViewModelImpl(get(), get()) }
         viewModel<CalendarTargetConfigurationViewModel> { CalendarTargetConfigurationViewModelImpl(get(), get(), get()) }
-        viewModel<DefaultTargetConfigurationViewModel> { DefaultTargetConfigurationViewModelImpl(get(), get(), get(), get()) }
+        viewModel<DefaultTargetConfigurationViewModel> { DefaultTargetConfigurationViewModelImpl(get(), get(),
+            get()) }
         viewModel<GmailComplicationConfigurationViewModel> { GmailComplicationConfigurationViewModelImpl(get(), get(), get()) }
         viewModel<RecentTaskRequirementConfigurationViewModel> { RecentTaskRequirementConfigurationViewModelImpl(get(), get(), get()) }
         viewModel<RecentTaskRequirementConfigurationAppPickerViewModel> { RecentTaskRequirementConfigurationAppPickerViewModelImpl(get(), get(), get()) }

@@ -2,7 +2,6 @@ package com.kieronquinn.app.smartspacer.repositories
 
 import android.content.Context
 import android.os.Build
-import android.provider.Settings
 import com.kieronquinn.app.smartspacer.R
 import com.kieronquinn.app.smartspacer.Smartspacer.Companion.PACKAGE_KEYGUARD
 import com.kieronquinn.app.smartspacer.components.smartspace.complications.DefaultComplication
@@ -10,11 +9,9 @@ import com.kieronquinn.app.smartspacer.components.smartspace.requirements.AppPre
 import com.kieronquinn.app.smartspacer.components.smartspace.requirements.RecentTaskRequirement
 import com.kieronquinn.app.smartspacer.components.smartspace.targets.DefaultTarget
 import com.kieronquinn.app.smartspacer.components.smartspace.targets.FlashlightTarget
-import com.kieronquinn.app.smartspacer.components.smartspace.widgets.GlanceWidget
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.Compatibility
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityReport
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityReport.Companion.PACKAGE_PIXEL_LAUNCHER
-import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityReport.Companion.areRemoteViewsSupported
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityState
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.Feature
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.Template
@@ -38,7 +35,6 @@ import com.kieronquinn.app.smartspacer.utils.extensions.isAtLeastBaklava
 import com.kieronquinn.app.smartspacer.utils.extensions.isAtLeastU
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.yield
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +44,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -86,13 +83,6 @@ interface CompatibilityRepository {
      *  therefore we can't simply do an SDK check
      */
     fun doesSystemUISupportSplitSmartspace(): Boolean
-
-    /**
-     *  Checks whether RemoteViews are available to the system, but At a Glance won't show them
-     *  because the Google app is not the default search engine (the user has changed the Pixel
-     *  Launcher search box)
-     */
-    suspend fun areGlanceRemoteViewsEnabledButDisabled(): Boolean
 
     data class CompatibilityState(
         val systemSupported: Boolean,
@@ -422,21 +412,6 @@ class CompatibilityRepositoryImpl(
         if(!isAtLeastU()) return false
         val classLoader = context.getClassLoaderForPackage(PACKAGE_KEYGUARD) ?: return false
         return classLoader.exists(CLASS_NAME_SPLIT_WEATHER)
-    }
-
-    override suspend fun areGlanceRemoteViewsEnabledButDisabled(): Boolean {
-        return getCompatibilityReports().areRemoteViewsSupported() && !isGoogleAppDefaultSearch()
-    }
-
-    private fun isGoogleAppDefaultSearch(): Boolean {
-        return try {
-            Settings.Secure.getString(
-                context.contentResolver,
-                SETTING_SELECTED_SEARCH_ENGINE
-            ) == GlanceWidget.PACKAGE_NAME
-        } catch (e: Exception) {
-            true // Defaults to GSA
-        }
     }
 
     private fun ClassLoader.exists(className: String): Boolean {
