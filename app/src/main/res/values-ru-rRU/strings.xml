@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">Дополнение</string>
     <string name="widget_configuration_material_you_title">Стиль Material You</string>
     <string name="widget_configuration_material_you_description">Использовать динамические цвета Material You для виджета\n\n<b>Примечание:</b> Включение этой опции может вызвать проблемы с размерами.</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">Закрепление виджета</string>
     <string name="widget_configuration_pin_description">Закрепить этот виджет, чтобы показать конкретное содержимое. Полезно при складывании нескольких Smartspacer виджетов для имитации прокрутки Smartspace.</string>
@@ -704,6 +706,11 @@
     <string name="expanded_settings_background_mode_solid">Сплошной цвет</string>
     <string name="expanded_settings_widgets_use_google_sans_title">Использовать Google Sans в виджетах</string>
     <string name="expanded_settings_widgets_use_google_sans_content">Принудительно использовать шрифт Google Sans во всех виджетах. Это может вызывать проблемы с некоторыми виджетами</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">Заменить Google Discover</string>
     <string name="expanded_settings_xposed_enabled_content">Замените Google Discover на расширенный Smartspace.\n<b> Примечание:</b> Вы должны включить модуль Xposed для вашего лаунчера или плагина Google Feed, а затем перезагрузить его, чтобы это работало.</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">Эта опция требует Xposed</string>
@@ -916,6 +923,8 @@
     <string name="notification_widget_toggle">Показывать уведомление</string>
     <string name="notification_widget_info">Эта опция показывает <b>ограниченное</b> содержимое Smartspacer на экране блокировки как уведомление. Может быть показана только одна страница, и вам понадобится расширить уведомление, чтобы увидеть больше, чем текстовое содержимое.</string>
     <string name="notification_widget_notifications_disabled">Уведомления отключены, поэтому эта опция не будет работать. Нажмите, чтобы включить.</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">Окраска</string>
     <string name="notification_widget_tint_content">Цвет, который будут использовать текст и иконки в уведомлении: %1s</string>
     <!-- About Footer -->
