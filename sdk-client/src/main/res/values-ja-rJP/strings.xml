@@ -7,4 +7,6 @@
     <string name="smartspace_long_press_popup_settings">設定</string>
     <string name="smartspace_long_press_popup_failed_to_launch">アクションの起動に失敗しました</string>
     <string name="smartspace_toast_could_not_dismiss">このターゲットは閉じることができません</string>
+    <string name="paginate_left">Paginate left</string>
+    <string name="paginate_right">Paginate right</string>
 </resources>
