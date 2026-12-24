@@ -27,9 +27,10 @@ class SmartspacerCommuteTimeFeaturePageView(context: Context): SmartspacerBaseFe
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShaow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShaow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         val image = target.baseAction?.extras?.getParcelableCompat(EXTRA_IMAGE, Bitmap::class.java)
             ?: return
         val icon = Icon.createWithBitmap(image)

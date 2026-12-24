@@ -32,7 +32,8 @@ class DoorbellFeatureSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -45,6 +46,7 @@ class DoorbellFeatureSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         val state = state ?: return
         remoteViews.clearState()

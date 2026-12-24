@@ -7,6 +7,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import org.jetbrains.annotations.VisibleForTesting
 
 interface BroadcastRepository
@@ -25,6 +26,7 @@ class BroadcastRepositoryImpl(
     var currentListeners = emptyList<BroadcastListener>()
 
     private fun setupListeners() = scope.launch {
+        yield()
         broadcastListeners.collect {
             currentListeners.forEach { listener -> listener.close() }
             currentListeners = it.map { listener ->

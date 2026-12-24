@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="smartspace_page_background">@android:color/white</color>
+    <color name="page_indicator_rounded_background_color">#4D000000</color>
+    <color name="workspace_page_indicator_arrow_color">#FFFFFFFF</color>
 </resources>

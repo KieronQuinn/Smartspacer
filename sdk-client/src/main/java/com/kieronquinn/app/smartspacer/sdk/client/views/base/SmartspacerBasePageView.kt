@@ -28,12 +28,13 @@ abstract class SmartspacerBasePageView<V: ViewBinding>(
             target: SmartspaceTarget,
             listener: SmartspaceTargetInteractionListener?,
             tintColour: Int,
-            applyShadowIfRequired: Boolean
+            applyShadowIfRequired: Boolean,
+            isAod: Boolean
         ): SmartspacerBasePageView<*> {
             return clazz.getConstructor(Context::class.java).newInstance(context).apply {
                 val shouldApplyShadow = applyShadowIfRequired && tintColour == Color.WHITE
                 whenResumed {
-                    setTarget(target, listener, tintColour, shouldApplyShadow)
+                    setTarget(target, listener, tintColour, shouldApplyShadow, isAod)
                 }
             }
         }
@@ -43,7 +44,8 @@ abstract class SmartspacerBasePageView<V: ViewBinding>(
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     )
 
     protected fun ImageView.setShadowEnabled(enabled: Boolean) {
@@ -83,7 +85,17 @@ abstract class SmartspacerBasePageView<V: ViewBinding>(
             }
         }
 
-        fun onInteraction(target: SmartspaceTarget, actionId: String?)
+        @Deprecated(
+            message = "Use onInteraction with unlock",
+            replaceWith = ReplaceWith("onInteraction(target, false, actionId)")
+        )
+        fun onInteraction(target: SmartspaceTarget, actionId: String?) = Unit
+
+        fun onInteraction(target: SmartspaceTarget, unlock: Boolean, actionId: String?) {
+            // By default, call the old function - overriding this one will replace that call.
+            onInteraction(target, actionId)
+        }
+
         fun onLongPress(target: SmartspaceTarget): Boolean
         fun launch(unlock: Boolean, block: () -> Unit) {
             return block()

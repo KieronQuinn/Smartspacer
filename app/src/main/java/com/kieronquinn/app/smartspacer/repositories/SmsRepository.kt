@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 interface SmsRepository {
 
@@ -77,6 +78,7 @@ class SmsRepositoryImpl(
     }
 
     private fun setupUnreadCountListener() = scope.launch {
+        yield()
         smsUnreadCount.collect {
             SmartspacerComplicationProvider.notifyChange(context, SmsComplication::class.java)
         }

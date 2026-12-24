@@ -23,6 +23,7 @@ import com.kieronquinn.app.smartspacer.utils.extensions.PendingIntent_MUTABLE_FL
 import com.kieronquinn.app.smartspacer.utils.extensions.firstNotNull
 import com.kieronquinn.app.smartspacer.utils.extensions.geocode
 import com.kieronquinn.app.smartspacer.utils.extensions.hasPermission
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -150,6 +151,7 @@ class GeofenceRepositoryImpl(
     }
 
     private fun setupGeofences() = scope.launch {
+        yield()
         geofenceRequirements.filterNotNull().collect {
             registerGeofences(it)
         }

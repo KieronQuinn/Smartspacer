@@ -30,6 +30,7 @@ import com.kieronquinn.app.smartspacer.repositories.ShizukuServiceRepository
 import com.kieronquinn.app.smartspacer.repositories.SmartspaceRepository.SmartspacePageHolder
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedBackground
+import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedMonetWidgetBackground
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.TintColour
 import com.kieronquinn.app.smartspacer.repositories.WallpaperRepository
 import com.kieronquinn.app.smartspacer.repositories.WidgetRepository
@@ -174,6 +175,7 @@ class ExpandedSmartspacerSession(
         searchBox,
         isDark,
         settings.expandedWidgetUseGoogleSans.asFlow(),
+        settings.expandedWidgetUseMonetBackground.asFlow(),
         settings.expandedComplicationsFirst.asFlow(),
         settings.expandedShowShadow.asFlow()
     ) { settings ->
@@ -182,8 +184,9 @@ class ExpandedSmartspacerSession(
             settings[1] as? Item.Search,
             settings[2] as Boolean,
             settings[3] as Boolean,
-            settings[4] as Boolean,
+            settings[4] as ExpandedMonetWidgetBackground,
             settings[5] as Boolean,
+            settings[6] as Boolean,
         )
     }
 
@@ -199,8 +202,9 @@ class ExpandedSmartspacerSession(
         expandedRepository.expandedCustomAppWidgets,
         uiSurface,
         isDark,
-        settings.expandedWidgetUseGoogleSans.asFlow()
-    ) { widgets, surface, dark, useGoogleSans ->
+        settings.expandedWidgetUseGoogleSans.asFlow(),
+        settings.expandedWidgetUseMonetBackground.asFlow()
+    ) { widgets, surface, dark, useGoogleSans, useMonet ->
         val providers = widgetRepository.getProviders()
         widgets.mapNotNull { widget ->
             if(!widget.showWhenLocked && surface != UiSurface.HOMESCREEN){
@@ -225,6 +229,7 @@ class ExpandedSmartspacerSession(
                 null,
                 true,
                 useGoogleSans,
+                useMonet,
                 config,
                 widget.spanX,
                 widget.spanY,
@@ -346,7 +351,8 @@ class ExpandedSmartspacerSession(
                 widgets,
                 settings.enhancedEnabled,
                 isDark,
-                settings.useGoogleSans
+                settings.useGoogleSans,
+                settings.useMonetBackground
             )
             list.add(Item.Target(
                 it.page.prepareRemoteViews(),
@@ -404,7 +410,8 @@ class ExpandedSmartspacerSession(
         widgets: List<ExpandedAppWidget>,
         enhanced: Boolean,
         isDark: Boolean,
-        useGoogleSans: Boolean
+        useGoogleSans: Boolean,
+        useMonet: ExpandedMonetWidgetBackground
     ): List<Item> {
         if(this == null || target == null) return emptyList()
         val isLocked = surface == UiSurface.LOCKSCREEN
@@ -429,6 +436,7 @@ class ExpandedSmartspacerSession(
                 isCustom = false,
                 config = null,
                 useGoogleSans = useGoogleSans,
+                useMonet = useMonet,
                 spanX = null,
                 spanY = null,
                 fullWidth = false,
@@ -570,6 +578,7 @@ class ExpandedSmartspacerSession(
             val height: Int?,
             val isCustom: Boolean,
             val useGoogleSans: Boolean,
+            val useMonet: ExpandedMonetWidgetBackground,
             val config: CustomExpandedAppWidgetConfig?,
             val spanX: Int?,
             val spanY: Int?,
@@ -588,6 +597,7 @@ class ExpandedSmartspacerSession(
                 if(other.height != height) return false
                 if(other.isCustom != isCustom) return false
                 if(other.useGoogleSans != useGoogleSans) return false
+                if(other.useMonet != useMonet) return false
                 if(other.config != config) return false
                 if(other.isDark != isDark) return false
                 if(other.fullWidth != fullWidth) return false
@@ -605,6 +615,7 @@ class ExpandedSmartspacerSession(
                 result = 31 * result + (height ?: 0)
                 result = 31 * result + isCustom.hashCode()
                 result = 31 * result + useGoogleSans.hashCode()
+                result = 31 * result + useMonet.hashCode()
                 result = 31 * result + (config?.hashCode() ?: 0)
                 result = 31 * result + isDark.hashCode()
                 result = 31 * result + fullWidth.hashCode()
@@ -666,6 +677,7 @@ class ExpandedSmartspacerSession(
         val searchItem: Item.Search?,
         val isDark: Boolean,
         val useGoogleSans: Boolean,
+        val useMonetBackground: ExpandedMonetWidgetBackground,
         val complicationsFirst: Boolean,
         val applyShadow: Boolean
     )

@@ -17,6 +17,7 @@ class CardPagerAdapter(
 
     private var tintColour: Int? = null
     private var applyShadowIfRequired: Boolean? = null
+    private var isAod = false
     private var forceReload = false
 
     fun setTargets(
@@ -35,6 +36,12 @@ class CardPagerAdapter(
 
     fun setApplyShadowIfRequired(applyShadowIfRequired: Boolean) {
         this.applyShadowIfRequired = applyShadowIfRequired
+        forceReload = true
+        notifyDataSetChanged()
+    }
+
+    fun setIsAod(isAod: Boolean) {
+        this.isAod = isAod
         forceReload = true
         notifyDataSetChanged()
     }
@@ -87,7 +94,7 @@ class CardPagerAdapter(
     private fun onBindViewHolder(viewHolder: ViewHolder) {
         val target = smartspaceTargets[viewHolder.position]
         val card = viewHolder.card
-        card.setTarget(target, interactionListener, tintColour, applyShadowIfRequired)
+        card.setTarget(target, interactionListener, tintColour, applyShadowIfRequired, isAod)
     }
 
     override fun getCount() = smartspaceTargets.size
@@ -101,7 +108,7 @@ class CardPagerAdapter(
         target: SmartspaceTarget
     ): SmartspacerView {
         return SmartspacerView(container.context).apply {
-            setTarget(target, interactionListener, tintColour, applyShadowIfRequired)
+            setTarget(target, interactionListener, tintColour, applyShadowIfRequired, isAod)
         }
     }
 

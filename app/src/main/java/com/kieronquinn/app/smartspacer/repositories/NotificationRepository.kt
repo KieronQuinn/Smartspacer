@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import android.app.Notification as AndroidNotification
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationChannel as NotificationsNotificationChannel
 import com.kieronquinn.app.smartspacer.model.database.NotificationListener as DatabaseNotificationListener
@@ -263,6 +264,7 @@ class NotificationRepositoryImpl(
     }
 
     private fun setupNotificationProviders() = scope.launch {
+        yield()
         var listeners = emptyList<NotificationListener>()
         //Keep an always up-to-date list of active listeners, destroying old ones as we go
         notificationListeners.collect {
@@ -275,6 +277,7 @@ class NotificationRepositoryImpl(
     }
 
     private fun setupNotificationWidgetService() = scope.launch {
+        yield()
         settingsRepository.notificationWidgetServiceEnabled.asFlow().collect { enabled ->
             if(enabled) {
                 SmartspacerNotificationWidgetService.startServiceIfNeeded(context)

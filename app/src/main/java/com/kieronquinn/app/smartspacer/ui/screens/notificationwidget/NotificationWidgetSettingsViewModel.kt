@@ -26,6 +26,7 @@ abstract class NotificationWidgetSettingsViewModel(
 
     abstract fun onResume()
     abstract fun onEnabledChanged(enabled: Boolean)
+    abstract fun onTrampolineActivityChanged(enabled: Boolean)
     abstract fun onTintColourChanged(tintColour: TintColour)
     abstract fun onNotificationsClicked()
 
@@ -34,6 +35,7 @@ abstract class NotificationWidgetSettingsViewModel(
         data class Loaded(
             val enabled: Boolean,
             val notificationsEnabled: Boolean,
+            val trampoline: Boolean,
             val tintColour: TintColour
         ): State()
     }
@@ -49,6 +51,7 @@ class NotificationWidgetSettingsViewModelImpl(
 
     private val enabled = settings.notificationWidgetServiceEnabled
     private val tintColour = settings.notificationWidgetTintColour
+    private val trampoline = settings.notificationWidgetTrampoline
     private val resumeBus = MutableStateFlow(System.currentTimeMillis())
 
     private val notificationsEnabled = resumeBus.mapLatest {
@@ -58,9 +61,10 @@ class NotificationWidgetSettingsViewModelImpl(
     override val state = combine(
         enabled.asFlow(),
         tintColour.asFlow(),
+        trampoline.asFlow(),
         notificationsEnabled
-    ) { enabled, tint, notifications ->
-        State.Loaded(enabled, notifications, tint)
+    ) { enabled, tint, trampoline, notifications ->
+        State.Loaded(enabled, notifications, trampoline, tint)
     }.stateIn(vmScope, SharingStarted.Eagerly, State.Loading)
 
     override fun onResume() {
@@ -72,6 +76,12 @@ class NotificationWidgetSettingsViewModelImpl(
     override fun onEnabledChanged(enabled: Boolean) {
         vmScope.launch {
             this@NotificationWidgetSettingsViewModelImpl.enabled.set(enabled)
+        }
+    }
+
+    override fun onTrampolineActivityChanged(enabled: Boolean) {
+        vmScope.launch {
+            trampoline.set(enabled)
         }
     }
 

@@ -38,6 +38,7 @@ import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceTargetEvent
 import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
 import com.kieronquinn.app.smartspacer.sdk.utils.applySecurity
 import com.kieronquinn.app.smartspacer.service.SmartspacerAccessibiltyService
+import com.kieronquinn.app.smartspacer.service.SmartspacerBackgroundService
 import com.kieronquinn.app.smartspacer.service.SmartspacerListWidgetRemoteViewsService
 import com.kieronquinn.app.smartspacer.ui.activities.WidgetOptionsMenuActivity
 import com.kieronquinn.app.smartspacer.ui.activities.permission.accessibility.AccessibilityPermissionActivity
@@ -67,11 +68,13 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import org.jetbrains.annotations.VisibleForTesting
 import java.util.UUID
 
@@ -102,6 +105,7 @@ interface AppWidgetRepository {
         tintColour: TintColour,
         multiPage: Boolean,
         showControls: Boolean,
+        useTrampolineActivity: Boolean,
         animate: Boolean = true
     )
     fun deleteAppWidget(appWidgetId: Int)
@@ -109,6 +113,7 @@ interface AppWidgetRepository {
     fun getAppWidget(appWidgetId: Int): AppWidget?
     suspend fun hasAppWidget(packageName: String): Boolean
     fun updateWidget(appWidgetId: Int)
+    fun forceUpdateAllWidgets()
 
     /**
      *  Gets the (portrait, landscape) [Rect] for the given app widget [id]. This is estimated, but
@@ -207,6 +212,7 @@ class AppWidgetRepositoryImpl(
         tintColour: TintColour,
         multiPage: Boolean,
         showControls: Boolean,
+        useTrampolineActivity: Boolean,
         animate: Boolean
     ) {
         val widget = AppWidget(
@@ -216,7 +222,8 @@ class AppWidgetRepositoryImpl(
             tintColour = tintColour,
             multiPage = multiPage,
             showControls = showControls,
-            animate = animate
+            animate = animate,
+            useActivityTrampoline = useTrampolineActivity
         )
         scope.launch {
             databaseRepository.addAppWidget(widget)
@@ -282,6 +289,15 @@ class AppWidgetRepositoryImpl(
         }
     }
 
+    override fun forceUpdateAllWidgets() {
+        setUpListWidgets.clear()
+        val component = ComponentName(context, SmartspacerAppWidgetProvider::class.java)
+        val addedAppWidgetIds = appWidgetManager.getAppWidgetIds(component)
+        addedAppWidgetIds.forEach { id ->
+            context.setupWidget(id)
+        }
+    }
+
     override fun nextPage(appWidgetId: Int) {
         val session = widgetSessions.firstOrNull { it.appWidgetId == appWidgetId }
                 as? PagedWidgetSmartspacerSession
@@ -313,6 +329,9 @@ class AppWidgetRepositoryImpl(
             wallpaperRepository.homescreenWallpaperDarkTextColour
         ){ widgets, _ ->
             clearWidgetSessions()
+            if(widgets.isNotEmpty()){
+                SmartspacerBackgroundService.startServiceIfNeeded(context)
+            }
             if(widgets.isNotEmpty() && !SmartspacerAccessibiltyService.isRunning(context)){
                 showAccessibilityNotification()
             }else{
@@ -325,7 +344,7 @@ class AppWidgetRepositoryImpl(
                     PagedWidgetSmartspacerSession(context, widget, collectInto = ::onWidgetChanged)
                 }
             })
-        }.launchIn(scope)
+        }.onStart { yield() }.launchIn(scope)
     }
 
     private fun clearWidgetSessions() {
@@ -393,6 +412,7 @@ class AppWidgetRepositoryImpl(
     }
 
     private fun setupPackageStates() = scope.launch {
+        yield()
         combine(
             accessibilityRepository.foregroundPackage,
             isLockscreenShowing,
@@ -472,6 +492,7 @@ class AppWidgetRepositoryImpl(
 
     private fun Context.setupWidget(appWidgetId: Int) {
         val config = getAppWidget(appWidgetId)
+        val session = getPagedSessionState(appWidgetId)
         val remoteViews = when {
             config != null && config.listMode -> {
                 if(setUpListWidgets.contains(appWidgetId)) {
@@ -485,9 +506,12 @@ class AppWidgetRepositoryImpl(
             }
             else -> {
                 setUpListWidgets.remove(appWidgetId)
-                getPagedWidget(appWidgetId, config = config)
+                getPagedWidget(appWidgetId, session = session, config = config)
             }
-        } ?: RemoteViews(packageName, R.layout.widget_smartspacer_loading)
+        } ?: run {
+            if (config != null && session == null) return
+            RemoteViews(packageName, R.layout.widget_smartspacer_loading)
+        }
         try {
             appWidgetManager.updateAppWidget(appWidgetId, remoteViews)
         }catch (e: DeadSystemException) {
@@ -590,6 +614,7 @@ class AppWidgetRepositoryImpl(
         val featureSize = resources.getDimension(R.dimen.smartspace_view_feature_size)
         val sizes = getAppWidgetSize(appWidgetId)
         val padding = config?.padding?.dp ?: 0
+        val useTrampolineActivity = config?.useActivityTrampoline ?: false
         val portrait = container {
             view.inflate(
                 this,
@@ -601,7 +626,8 @@ class AppWidgetRepositoryImpl(
                 featureSize,
                 isList,
                 overflowIntent,
-                padding
+                padding,
+                useTrampolineActivity
             ).also {
                 if(config?.hideControls == true) {
                     it.setImageViewBitmap(
@@ -629,7 +655,8 @@ class AppWidgetRepositoryImpl(
                 featureSize,
                 isList,
                 overflowIntent,
-                padding
+                padding,
+                useTrampolineActivity
             ).also {
                 if(config?.hideControls == true) {
                     it.setImageViewBitmap(

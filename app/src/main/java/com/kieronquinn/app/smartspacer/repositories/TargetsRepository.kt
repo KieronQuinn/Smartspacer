@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -316,6 +317,7 @@ class TargetsRepositoryImpl(
 
     private fun setupDatabaseRefresh() {
         scope.launch {
+            yield()
             var targetsCache = targets.value
             targets.collect {
                 targetsCache.forEach { target -> target.close() }
@@ -323,6 +325,7 @@ class TargetsRepositoryImpl(
             }
         }
         scope.launch {
+            yield()
             var actionsCache = actions.value
             actions.collect {
                 actionsCache.forEach { action -> action.close() }

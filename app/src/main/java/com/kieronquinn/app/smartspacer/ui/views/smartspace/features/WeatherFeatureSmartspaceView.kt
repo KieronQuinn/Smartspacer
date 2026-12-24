@@ -36,7 +36,8 @@ class WeatherFeatureSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -49,6 +50,7 @@ class WeatherFeatureSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         remoteViews.setCharSequence(R.id.smartspace_view_title, "setFormat12Hour", dateFormat)
         remoteViews.setCharSequence(R.id.smartspace_view_title, "setFormat24Hour", dateFormat)
@@ -68,7 +70,8 @@ class WeatherFeatureSmartspaceView(
             targetId,
             surface,
             tapAction,
-            isList
+            isList,
+            useTrampolineActivity
         )
     }
 

@@ -18,11 +18,15 @@ import com.kieronquinn.app.smartspacer.repositories.OemSmartspacerRepository
 import com.kieronquinn.app.smartspacer.repositories.SmartspaceRepository
 import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceAction
 import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceTarget
+import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
+import com.kieronquinn.app.smartspacer.sdk.model.uitemplatedata.TapAction
 import com.kieronquinn.app.smartspacer.sdk.utils.applySecurity
 import com.kieronquinn.app.smartspacer.sdk.utils.sendSafely
 import com.kieronquinn.app.smartspacer.ui.views.smartspace.templates.BaseTemplateSmartspaceView.Companion.EXTRA_INTENT
 import com.kieronquinn.app.smartspacer.ui.views.smartspace.templates.BaseTemplateSmartspaceView.Companion.EXTRA_PENDING_INTENT
 import com.kieronquinn.app.smartspacer.utils.extensions.getParcelableExtraCompat
+import com.kieronquinn.app.smartspacer.utils.extensions.getSerializableExtraCompat
+import com.kieronquinn.app.smartspacer.utils.extensions.isValid
 import com.kieronquinn.app.smartspacer.utils.extensions.resolveActivityCompat
 import com.kieronquinn.app.smartspacer.utils.extensions.verifySecurity
 import com.kieronquinn.app.smartspacer.utils.extensions.whenCreated
@@ -39,6 +43,38 @@ class TrampolineActivity: AppCompatActivity() {
         private const val EXTRA_TARGET_ID = "target_id"
         private const val EXTRA_ACTION_ID = "action_id"
         private const val EXTRA_URI_INTENT = "uri_intent"
+
+        private const val KEY_TARGET_ID = "target_id"
+        private const val KEY_SMARTSPACE_ACTION = "smartspace_action"
+        private const val KEY_TAP_ACTION = "tap_action"
+        private const val KEY_SURFACE = "surface"
+
+        fun createWidgetClickIntent(
+            context: Context,
+            targetId: String,
+            surface: UiSurface,
+            smartspaceAction: SmartspaceAction? = null,
+            tapAction: TapAction? = null
+        ): Intent {
+            val shouldDismissLockScreen = when {
+                tapAction != null -> !tapAction.shouldShowOnLockScreen
+                smartspaceAction != null -> !smartspaceAction.launchDisplayOnLockScreen
+                else -> true
+            }
+            return Intent(context, TrampolineActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+                addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                applySecurity(context)
+                putExtra(KEY_SMARTSPACE_ACTION, smartspaceAction?.toBundle())
+                putExtra(KEY_TAP_ACTION, tapAction?.toBundle())
+                putExtra(KEY_SURFACE, surface)
+                putExtra(KEY_TARGET_ID, targetId)
+                putExtra(EXTRA_DISMISS_LOCKSCREEN, shouldDismissLockScreen)
+            }
+        }
 
         /**
          *  Checks if the ASI settings intent is available, and if it is then returns the trampoline
@@ -226,7 +262,42 @@ class TrampolineActivity: AppCompatActivity() {
             }catch (e: ActivityNotFoundException){
                 //No calendar app installed
             }
+            finish()
+            return
         }
+
+        val smartspaceAction = intent.getBundleExtra(KEY_SMARTSPACE_ACTION)?.let {
+            SmartspaceAction(it)
+        }
+        val tapAction = intent.getBundleExtra(KEY_TAP_ACTION)?.let {
+            TapAction(it)
+        }
+        val targetId = intent.getStringExtra(KEY_TARGET_ID)
+        val surface = intent.getSerializableExtraCompat(KEY_SURFACE, UiSurface::class.java)
+        val id = tapAction?.id?.toString() ?: smartspaceAction?.id
+
+        if (tapAction != null) {
+            tapAction.handleTapAction(this, surface ?: UiSurface.HOMESCREEN)
+            if (targetId != null) {
+                runCatching {
+                    smartspaceRepository.notifyClickEvent(targetId, id)
+                }
+            }
+            finish()
+            return
+        }
+
+        if (smartspaceAction != null) {
+            smartspaceAction.handleSmartspaceAction(this, surface ?: UiSurface.HOMESCREEN)
+            if (targetId != null) {
+                runCatching {
+                    smartspaceRepository.notifyClickEvent(targetId, id)
+                }
+            }
+            finish()
+            return
+        }
+
         intent.getStringExtra(EXTRA_TARGET_ID)?.let {
             val actionId = intent.getStringExtra(EXTRA_ACTION_ID)
             if(launchTarget(it, actionId)){
@@ -262,6 +333,72 @@ class TrampolineActivity: AppCompatActivity() {
         val action = oemSmartspacerRepository.getSmartspaceAction(actionId) ?: return false
         action.launch()
         return true
+    }
+
+    private fun TapAction.handleTapAction(context: Context, surface: UiSurface) {
+        when {
+            intent.isValid(context) -> {
+                if(surface == UiSurface.HOMESCREEN || shouldShowOnLockScreen) {
+                    try {
+                        context.startActivity(intent?.apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        })
+                    } catch (_: Exception) {}
+                }else{
+                    val trampolineIntent = createTrampolineIntent(
+                        context,
+                        intent = intent,
+                        dismissLockScreen = !shouldShowOnLockScreen
+                    )
+                    context.startActivity(trampolineIntent)
+                }
+            }
+            pendingIntent != null -> {
+                if(surface == UiSurface.HOMESCREEN || shouldShowOnLockScreen) {
+                    pendingIntent?.sendSafely()
+                }else{
+                    val trampolineIntent = createTrampolineIntent(
+                        context,
+                        pendingIntent = pendingIntent,
+                        dismissLockScreen = !shouldShowOnLockScreen
+                    )
+                    context.startActivity(trampolineIntent)
+                }
+            }
+        }
+    }
+
+    private fun SmartspaceAction.handleSmartspaceAction(context: Context, surface: UiSurface) {
+        when {
+            intent.isValid(context) -> {
+                if(surface == UiSurface.HOMESCREEN || launchDisplayOnLockScreen) {
+                    try {
+                        context.startActivity(intent?.apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        })
+                    } catch (_: Exception) {}
+                }else{
+                    val trampolineIntent = createTrampolineIntent(
+                        context,
+                        intent = intent,
+                        dismissLockScreen = !launchDisplayOnLockScreen
+                    )
+                    context.startActivity(trampolineIntent)
+                }
+            }
+            pendingIntent != null -> {
+                if(surface == UiSurface.HOMESCREEN || launchDisplayOnLockScreen) {
+                    pendingIntent?.sendSafely()
+                }else{
+                    val trampolineIntent = createTrampolineIntent(
+                        context,
+                        pendingIntent = pendingIntent,
+                        dismissLockScreen = !launchDisplayOnLockScreen
+                    )
+                    context.startActivity(trampolineIntent)
+                }
+            }
+        }
     }
 
     private fun getCalendarIntent(): Intent {

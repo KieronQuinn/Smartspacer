@@ -6,7 +6,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.IntentFilter
 import android.os.PowerManager
-import com.kieronquinn.app.smartspacer.BuildConfig
 import com.kieronquinn.app.smartspacer.R
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationChannel
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationId
@@ -38,6 +37,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import org.jetbrains.annotations.VisibleForTesting
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -152,6 +152,7 @@ class AlarmRepositoryImpl(
 
     @VisibleForTesting
     fun setupTimeDateRequirementAlarms() = scope.launch {
+        yield()
         scheduleTimeDateRequirementAlarmBus.flatMapLatest {
             getNextTimeDateRequirements()
         }.collect { nextTimeDateRequirements ->
@@ -202,6 +203,7 @@ class AlarmRepositoryImpl(
     }
 
     private fun setupCalendarTargetTOTMAlarms() = scope.launch {
+        yield()
         scheduleCalendarTargetTOTMAlarmBus.mapNotNull {
             ZonedDateTime.now().plusMinutes(1).atStartOfMinute()
         }.collect {
@@ -250,6 +252,7 @@ class AlarmRepositoryImpl(
     }
 
     private fun setupAlarmComplicationAlarms() = scope.launch {
+        yield()
         scheduleAlarmComplicationAlarmBus.mapNotNull {
             alarmManager.getNextAlarmChangedTime()
         }.collect {
@@ -305,6 +308,7 @@ class AlarmRepositoryImpl(
 
     override fun enqueueDailyUpdateReceiver() {
         scope.launch {
+            yield()
             if(!canScheduleExactAlarm()) {
                 showBatteryOptimisationNotification()
                 return@launch

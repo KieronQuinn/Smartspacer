@@ -1,8 +1,10 @@
 package com.kieronquinn.app.smartspacer.components.smartspace
 
+import android.app.PendingIntent
 import android.content.Context
 import androidx.core.os.BuildCompat
 import androidx.lifecycle.lifecycleScope
+import com.kieronquinn.app.smartspacer.components.notifications.NotificationId
 import com.kieronquinn.app.smartspacer.model.smartspace.TargetHolder
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository.CompatibilityReport.Companion.areRemoteViewsSupported
@@ -14,6 +16,8 @@ import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceConfig
 import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceSessionId
 import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceTarget
 import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
+import com.kieronquinn.app.smartspacer.ui.activities.FlashlightToggleActivity
+import com.kieronquinn.app.smartspacer.utils.extensions.PendingIntent_MUTABLE_FLAGS
 import com.kieronquinn.app.smartspacer.utils.extensions.equalsCompat
 import com.kieronquinn.app.smartspacer.utils.extensions.firstNotNull
 import com.kieronquinn.app.smartspacer.utils.extensions.isAtLeastU
@@ -58,6 +62,9 @@ class SystemSmartspacerSession(
     //Handled by system
     override val enablePeriodicUpdates = false
 
+    // No longer reliable
+    override val shouldNotifyClickEvent = false
+
     //AoD audio is not supported on Android 15 anymore
     @OptIn(BuildCompat.PrereleaseSdkCheck::class)
     override val supportsAodAudio = !BuildCompat.isAtLeastV()
@@ -86,9 +93,10 @@ class SystemSmartspacerSession(
             targets,
             settingsHideIncompatible
         ) { t, h ->
-            if(h) {
+            val filtered = if (h) {
                 t.filterCompatible()
             } else t
+            filtered.replaceFlashlightAction()
         }
     }
 
@@ -126,6 +134,43 @@ class SystemSmartspacerSession(
                 it.first.feature.contains(featureType)
             }?.second ?: true //Assume compatible if not found
         }
+    }
+
+    private fun List<TargetHolder>.replaceFlashlightAction(): List<TargetHolder> {
+        return map { holder ->
+            TargetHolder(holder.parent, holder.targets?.map { target ->
+                target.replaceFlashlightAction()
+            })
+        }
+    }
+
+    private fun SmartspaceTarget.replaceFlashlightAction(): SmartspaceTarget {
+        if (!smartspaceTargetId.startsWith("ambient_light")) return this
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            NotificationId.FLASHLIGHT.ordinal,
+            FlashlightToggleActivity.getIntent(context),
+            PendingIntent_MUTABLE_FLAGS
+        )
+        return copy(
+            headerAction = headerAction?.copy(
+                pendingIntent = pendingIntent,
+                intent = null
+            ),
+            baseAction = baseAction?.copy(
+                pendingIntent = pendingIntent,
+                intent = null
+            ),
+            templateData = templateData?.copy(
+                primaryItem = templateData?.primaryItem?.copy(
+                    tapAction = templateData?.primaryItem?.tapAction?.copy(
+                        pendingIntent = pendingIntent,
+                        intent = null,
+                        shouldShowOnLockScreen = true
+                    )
+                )
+            )
+        )
     }
 
     override suspend fun collectInto(

@@ -32,9 +32,10 @@ class SmartspacerListTemplatePageView(context: Context): SmartspacerBaseTemplate
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         val template = target.templateData as SubListTemplateData
         val items = template.subListTexts
         binding.smartspaceViewListItem1.setItem(items.getOrNull(0), tintColour, applyShadow)

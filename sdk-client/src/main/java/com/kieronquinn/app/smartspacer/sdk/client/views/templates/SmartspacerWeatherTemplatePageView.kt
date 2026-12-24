@@ -32,9 +32,10 @@ class SmartspacerWeatherTemplatePageView(context: Context): SmartspacerBaseTempl
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         with(binding.smartspacePageTemplateBasicClock.smartspaceViewTitle){
             setTextColor(tintColour)
             setShadowEnabled(applyShadow)

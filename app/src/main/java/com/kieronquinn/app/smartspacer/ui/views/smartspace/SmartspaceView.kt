@@ -18,6 +18,7 @@ import com.kieronquinn.app.smartspacer.sdk.client.utils.getEnabledDrawableOrNull
 import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceTarget
 import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
 import com.kieronquinn.app.smartspacer.sdk.model.uitemplatedata.TapAction
+import com.kieronquinn.app.smartspacer.ui.activities.TrampolineActivity
 import com.kieronquinn.app.smartspacer.ui.views.smartspace.features.BaseFeatureSmartspaceView
 import com.kieronquinn.app.smartspacer.ui.views.smartspace.remoteviews.RemoteViewsSmartspaceView
 import com.kieronquinn.app.smartspacer.ui.views.smartspace.templates.BaseTemplateSmartspaceView
@@ -63,7 +64,8 @@ abstract class SmartspaceView(
         featureSize: Float,
         isList: Boolean,
         overflowIntent: Intent?,
-        padding: Int
+        padding: Int,
+        useTrampolineActivity: Boolean
     ): RemoteViews {
         val availableWidth = if(isList) {
             width - context.resources.getDimensionPixelSize(R.dimen.smartspace_view_list_overflow_width) - padding - padding
@@ -80,6 +82,7 @@ abstract class SmartspaceView(
                 featureSize,
                 isList,
                 overflowIntent,
+                useTrampolineActivity
             )
         }
     }
@@ -94,7 +97,8 @@ abstract class SmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     )
 
     protected fun getBestMaxLength(
@@ -129,12 +133,19 @@ abstract class SmartspaceView(
         targetId: String,
         surface: UiSurface,
         action: TapAction?,
-        isList: Boolean
+        isList: Boolean,
+        useTrampolineActivity: Boolean
     ) {
-        val intent = SmartspacerWidgetClickReceiver.createIntent(
-            context, targetId, surface, tapAction = action
-        )
-        setOnClickIntent(context, targetId, id, intent, isList)
+        val intent = if (useTrampolineActivity) {
+            TrampolineActivity.createWidgetClickIntent(
+                context, targetId, surface, tapAction = action
+            )
+        } else {
+            SmartspacerWidgetClickReceiver.createIntent(
+                context, targetId, surface, tapAction = action
+            )
+        }
+        setOnClickIntent(context, targetId, id, intent, isList, useTrampolineActivity)
     }
 
     protected fun RemoteViews.setOnClickIntent(
@@ -142,18 +153,28 @@ abstract class SmartspaceView(
         targetId: String,
         id: Int,
         intent: Intent,
-        isList: Boolean
+        isList: Boolean,
+        useTrampolineActivity: Boolean
     ) {
         if(isList && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setOnClickFillInIntent(id, WidgetListClickReceiver.getIntent(intent))
         }else{
             val pendingIntentCode = listOf(targetId, id).hashCode()
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                pendingIntentCode,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
+            val pendingIntent = if (useTrampolineActivity) {
+                PendingIntent.getActivity(
+                    context,
+                    pendingIntentCode,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            } else {
+                PendingIntent.getBroadcast(
+                    context,
+                    pendingIntentCode,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            }
             setOnClickPendingIntent(id, pendingIntent)
         }
     }
@@ -162,7 +183,8 @@ abstract class SmartspaceView(
         context: Context,
         isList: Boolean,
         iconTint: Int,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         if(!isList || overflowIntent == null) {
             setViewVisibility(R.id.widget_smartspacer_list_item_overflow, View.GONE)
@@ -183,7 +205,8 @@ abstract class SmartspaceView(
             target.smartspaceTargetId,
             surface,
             tapAction,
-            true
+            true,
+            useTrampolineActivity
         )
     }
 

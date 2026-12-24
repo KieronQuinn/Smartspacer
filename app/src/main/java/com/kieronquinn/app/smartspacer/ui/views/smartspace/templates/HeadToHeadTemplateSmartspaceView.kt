@@ -29,7 +29,8 @@ class HeadToHeadTemplateSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -42,9 +43,14 @@ class HeadToHeadTemplateSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         remoteViews.setOnClickAction(
-            context, R.id.smartspace_view_head_to_head, isList, template.headToHeadAction
+            context,
+            R.id.smartspace_view_head_to_head,
+            isList,
+            template.headToHeadAction,
+            useTrampolineActivity
         )
         template.headToHeadTitle?.let {
             remoteViews.setTextViewText(R.id.smartspace_view_head_to_head_title, it.text)

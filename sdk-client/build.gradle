@@ -46,17 +46,18 @@ android {
 
 dependencies {
     api('com.kieronquinn.smartspacer:sdk-core:1.1.2')
-    implementation('androidx.core:core-ktx:1.19.0')
-    implementation('androidx.fragment:fragment-ktx:1.8.9')
-    implementation('androidx.constraintlayout:constraintlayout:2.2.1')
-    implementation('androidx.lifecycle:lifecycle-service:2.10.0')
-    implementation('androidx.lifecycle:lifecycle-runtime-ktx:2.10.0')
+    implementation('androidx.core:core-ktx:1.20.0')
+    implementation('androidx.fragment:fragment-ktx:1.9.2')
+    implementation('androidx.constraintlayout:constraintlayout:2.2.2')
+    implementation('androidx.lifecycle:lifecycle-service:2.11.1')
+    implementation('androidx.lifecycle:lifecycle-runtime-ktx:2.11.1')
     implementation('org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0')
+    //noinspection NewerVersionAvailable - 2.x is Compose only (check manually for 1.7.x updates)
     implementation('com.github.skydoves:balloon:1.7.6')
 }
 
 mavenPublishing {
-    coordinates("com.kieronquinn.smartspacer", "sdk-client", "1.2")
+    coordinates("com.kieronquinn.smartspacer", "sdk-client", "1.4")
 
     pom {
         name = "Smartspacer Client SDK"

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
 import com.kieronquinn.app.smartspacer.repositories.AppWidgetRepository
+import com.kieronquinn.app.smartspacer.service.SmartspacerBackgroundService
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -17,6 +18,7 @@ class SmartspacerAppWidgetProvider: AppWidgetProvider(), KoinComponent {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        SmartspacerBackgroundService.startServiceIfNeeded(context)
         appWidgetIds.forEach { id ->
             appWidgetRepository.updateWidget(id)
         }

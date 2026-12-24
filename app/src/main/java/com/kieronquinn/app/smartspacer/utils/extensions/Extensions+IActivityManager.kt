@@ -6,6 +6,7 @@ import android.app.IActivityManager
 import android.app.IApplicationThread
 import android.app.IProcessObserver
 import android.app.IServiceConnection
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
@@ -14,6 +15,7 @@ import android.util.Log
 import androidx.core.os.BuildCompat.isAtLeastT
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.concurrent.ConcurrentHashMap
 
 fun IActivityManager.processDied() = callbackFlow {
@@ -62,6 +64,55 @@ fun IActivityManager.processDied() = callbackFlow {
         unregisterProcessObserver(observer)
     }
 }
+
+
+
+/**
+ *  Finds a given PID in the running apps and returns its process name, which seems to be the
+ *  package name.
+ */
+fun IActivityManager.getPackageNameForPid(pid: Int): String? {
+    val rawName = runningAppProcesses.find { it.pid == pid }?.processName
+    return if (rawName?.contains(":") == true) {
+        rawName.substring(0, rawName.indexOf(":"))
+    } else rawName
+}
+
+fun IActivityManager.foregroundProcess() = callbackFlow {
+    val processObserver = object: IProcessObserver.Stub() {
+        override fun onForegroundActivitiesChanged(
+            pid: Int,
+            uid: Int,
+            foregroundActivities: Boolean
+        ) {
+            if (!foregroundActivities) return
+            val packageName = getPackageNameForPid(pid) ?: return
+            trySend(packageName)
+        }
+
+        override fun onProcessDied(pid: Int, uid: Int) {
+            //No-op
+        }
+
+        override fun onForegroundServicesChanged(pid: Int, uid: Int, serviceTypes: Int) {
+            //No-op
+        }
+
+        override fun onProcessStarted(
+            pid: Int,
+            processUid: Int,
+            packageUid: Int,
+            packageName: String?,
+            processName: String?
+        ) {
+            //No-op
+        }
+    }
+    registerProcessObserver(processObserver)
+    awaitClose {
+        unregisterProcessObserver(processObserver)
+    }
+}.distinctUntilChanged()
 
 /**
  *  Handles differences between calls on Android 11 and 12+
@@ -214,7 +265,8 @@ fun IActivityManager.bindServiceInstanceCompat(
     token: IBinder?,
     intent: Intent,
     flags: Int,
-    packageNameOverride: String? = null
+    packageNameOverride: String? = null,
+    throwSecurityException: Boolean = false
 ): Int {
     try {
         val packageName = packageNameOverride
@@ -237,6 +289,9 @@ fun IActivityManager.bindServiceInstanceCompat(
         )
     } catch (e: Exception) {
         Log.e("ServiceBind", "Error binding service", e)
+        if (throwSecurityException && e is SecurityException) {
+            throw e
+        }
         return 0
     }
 }
@@ -293,5 +348,34 @@ private fun IActivityManager.bindServiceInstanceCompat(
                 userId
             )
         }
+    }
+}
+
+/**
+ *  Check if we can bind a service while spoofing a package name. This was patched in Android 17
+ *  finally, the check that is now in place throws a [SecurityException] BEFORE checking the service
+ *  exists, so we can use this to quickly know if the device has the patch or not.
+ */
+fun IActivityManager.canSpoofBind(context: Context, applicationThread: IBinder): Boolean {
+    return try {
+        bindServiceInstanceCompat(
+            context,
+            noOpServiceConnection(),
+            IApplicationThread.Stub.asInterface(applicationThread),
+            null,
+            Intent(),
+            Context.BIND_AUTO_CREATE,
+            "com.android.systemui",
+            true
+        )
+        true
+    } catch (e: SecurityException) {
+        false
+    }
+}
+
+private fun noOpServiceConnection() = object : IServiceConnection.Stub() {
+    override fun connected(name: ComponentName?, service: IBinder?, dead: Boolean) {
+        // No-op
     }
 }

@@ -5,10 +5,10 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.view.ViewGroup
 import android.widget.RemoteViewsHidden
-import com.kieronquinn.app.smartspacer.ui.views.RoundedCornersEnforcingAppWidgetHostView
+import com.kieronquinn.app.smartspacer.ui.views.BackgroundReplacingAppWidgetHostView
 import com.kieronquinn.app.smartspacer.utils.extensions.updateAppWidgetSize
 
-class ExpandedAppWidgetHostView: RoundedCornersEnforcingAppWidgetHostView {
+class ExpandedAppWidgetHostView: BackgroundReplacingAppWidgetHostView {
 
     constructor(context: Context): super(context)
     constructor(

@@ -25,7 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
-class AppPredictionRepositoryTests: BaseTest<AppPredictionRepository>() {
+class PredictionRepositoryTests: BaseTest<PredictionRepository>() {
 
     companion object {
         private fun createMockAppTarget(packageName: String, rank: Int): AppTarget {
@@ -72,7 +72,7 @@ class AppPredictionRepositoryTests: BaseTest<AppPredictionRepository>() {
     private val dataRepositoryMock = mock<DataRepository>()
 
     override val sut by lazy {
-        AppPredictionRepositoryImpl(
+        PredictionRepositoryImpl(
             contextMock,
             shizukuRepositoryMock,
             dataRepositoryMock,

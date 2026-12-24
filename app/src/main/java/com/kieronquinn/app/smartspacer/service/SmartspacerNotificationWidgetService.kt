@@ -100,6 +100,8 @@ class SmartspacerNotificationWidgetService: LifecycleService() {
         }
     }
 
+    private val useTrampolineActivity = settings.notificationWidgetTrampoline.asFlow()
+
     private val widget by lazy {
         AppWidget(
             FAKE_APP_WIDGET_ID, //Not actually used
@@ -107,7 +109,8 @@ class SmartspacerNotificationWidgetService: LifecycleService() {
             UiSurface.LOCKSCREEN,
             TintColour.AUTOMATIC, //Not actually used
             multiPage = false, //Not actually used
-            showControls = false //Not actually used
+            showControls = false, //Not actually used
+            useActivityTrampoline = false //Not actually used
         )
     }
 
@@ -157,13 +160,14 @@ class SmartspacerNotificationWidgetService: LifecycleService() {
         combine(
             lockscreenShowing,
             tintColour,
+            useTrampolineActivity,
             changeBus
-        ) { shouldShow, tint, _ ->
+        ) { shouldShow, tint, trampoline, _ ->
             val state = session.state
             val view = state?.page?.view
             val basicView = state?.page?.basicView
             val notification = if(shouldShow && view != null && basicView != null) {
-                createNotification(state, tint, view, basicView)
+                createNotification(state, tint, trampoline, view, basicView)
             }else null
             if(notification != null) {
                 notifications.showNotification(
@@ -185,6 +189,7 @@ class SmartspacerNotificationWidgetService: LifecycleService() {
     private fun createNotification(
         state: PagedWidgetSmartspacerSessionState,
         tint: Int,
+        useTrampolineActivity: Boolean,
         view: SmartspaceView,
         basicView: SmartspaceView
     ) = { it: NotificationCompat.Builder ->
@@ -198,7 +203,8 @@ class SmartspacerNotificationWidgetService: LifecycleService() {
             featureSize,
             false,
             null,
-            0
+            0,
+            useTrampolineActivity
         )
         val container = SmartspacerAppWidgetProvider().run {
             container(
@@ -223,7 +229,8 @@ class SmartspacerNotificationWidgetService: LifecycleService() {
             featureSize,
             false,
             null,
-            0
+            0,
+            useTrampolineActivity
         )
         val expandedContainer = SmartspacerAppWidgetProvider().run {
             container(

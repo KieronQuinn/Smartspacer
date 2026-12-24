@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 interface CallsRepository {
 
@@ -75,6 +76,7 @@ class CallsRepositoryImpl(
     }
 
     private fun setupMissedCallsListener() = scope.launch {
+        yield()
         missedCallsCount.collect {
             SmartspacerComplicationProvider.notifyChange(
                 context, MissedCallsComplication::class.java

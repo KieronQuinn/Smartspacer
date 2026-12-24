@@ -3,20 +3,24 @@ package com.kieronquinn.app.smartspacer.service
 import android.annotation.SuppressLint
 import android.app.IActivityManager
 import android.app.IApplicationThread
-import android.app.IProcessObserver
 import android.content.Intent
 import android.os.IBinder
 import android.os.Process
-import com.kieronquinn.app.smartspacer.IRunningAppObserver
 import com.kieronquinn.app.smartspacer.ISmartspacerSuiService
+import com.kieronquinn.app.smartspacer.flow.IFlowCallback
+import com.kieronquinn.app.smartspacer.flow.IFlowSubscription
+import com.kieronquinn.app.smartspacer.model.ipc.ProcessObserverEvent
 import com.kieronquinn.app.smartspacer.service.SmartspacerShizukuService.Companion.PACKAGE_SHELL
 import com.kieronquinn.app.smartspacer.utils.extensions.broadcastIntentWithFeatureCompat
+import com.kieronquinn.app.smartspacer.utils.extensions.connectToIpc
+import com.kieronquinn.app.smartspacer.utils.extensions.foregroundProcess
 import com.kieronquinn.app.smartspacer.utils.extensions.getIdentifier
 import com.kieronquinn.app.smartspacer.utils.extensions.packageHasPermission
 import com.kieronquinn.app.smartspacer.utils.extensions.prepareToLeaveProcess
 import com.topjohnwu.superuser.internal.Utils
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.map
 import rikka.shizuku.SystemServiceHelper
 import kotlin.system.exitProcess
 
@@ -32,41 +36,10 @@ class SmartspacerSuiService: ISmartspacerSuiService.Stub() {
     private val canUseRoot = Process.myUid() == Process.ROOT_UID
     private val context = Utils.getContext()
     private val scope = MainScope()
-    private var runningAppObserver: IRunningAppObserver? = null
 
     private val activityManager by lazy {
         val stub = SystemServiceHelper.getSystemService("activity")
         IActivityManager.Stub.asInterface(stub)
-    }
-
-    private val processObserver = object: IProcessObserver.Stub() {
-        override fun onForegroundActivitiesChanged(
-            pid: Int,
-            uid: Int,
-            foregroundActivities: Boolean
-        ) {
-            if(!foregroundActivities) return
-            val packageName = activityManager.getPackageNameForPid(pid) ?: return
-            runningAppObserver?.onRunningAppChanged(packageName)
-        }
-
-        override fun onProcessDied(pid: Int, uid: Int) {
-            //No-op
-        }
-
-        override fun onForegroundServicesChanged(pid: Int, uid: Int, serviceTypes: Int) {
-            //No-op
-        }
-
-        override fun onProcessStarted(
-            pid: Int,
-            processUid: Int,
-            packageUid: Int,
-            packageName: String?,
-            processName: String?
-        ) {
-            //No-op
-        }
     }
 
     override fun ping(): Boolean {
@@ -93,11 +66,10 @@ class SmartspacerSuiService: ISmartspacerSuiService.Stub() {
         )
     }
 
-    @Synchronized
-    override fun setProcessObserver(observer: IBinder?) {
-        runningAppObserver = observer?.let {
-            IRunningAppObserver.Stub.asInterface(it)
-        }
+    override fun processObserver(callback: IFlowCallback): IFlowSubscription {
+        return activityManager.foregroundProcess().map {
+            ProcessObserverEvent(it)
+        }.connectToIpc(callback, scope)
     }
 
     override fun isRoot() = canUseRoot
@@ -119,23 +91,7 @@ class SmartspacerSuiService: ISmartspacerSuiService.Stub() {
 
     override fun destroy() {
         scope.cancel()
-        activityManager.unregisterProcessObserver(processObserver)
         exitProcess(0)
-    }
-
-    init {
-        activityManager.registerProcessObserver(processObserver)
-    }
-
-    /**
-     *  Finds a given PID in the running apps and returns its process name, which seems to be the
-     *  package name.
-     */
-    private fun IActivityManager.getPackageNameForPid(pid: Int): String? {
-        val rawName = runningAppProcesses.find { it.pid == pid }?.processName
-        return if(rawName?.contains(":") == true){
-            rawName.substring(0, rawName.indexOf(":"))
-        }else rawName
     }
 
 }

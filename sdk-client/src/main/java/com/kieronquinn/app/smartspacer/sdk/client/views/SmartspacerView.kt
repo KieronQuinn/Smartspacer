@@ -1,5 +1,7 @@
 package com.kieronquinn.app.smartspacer.sdk.client.views
 
+import android.annotation.SuppressLint
+import android.appwidget.AppWidgetHostView
 import android.content.ComponentName
 import android.content.Context
 import android.util.AttributeSet
@@ -48,9 +50,14 @@ open class SmartspacerView: FrameLayout {
 
     private var _tintColour: Int? = null
     private var applyShadowIfRequired: Boolean = true
+    private var isAod: Boolean = false
 
     private val tintColour
         get() = _tintColour ?: defaultTintColour
+
+    private var createAppWidgetHostView = { context: Context ->
+        AppWidgetHostView(context)
+    }
 
     companion object {
         private const val TAG = "SmartspacerView"
@@ -63,15 +70,16 @@ open class SmartspacerView: FrameLayout {
     /**
      *  Sets the Target currently shown on the View, with an optional [listener].
      *
-     *  You can also pass a [tintColour], and/or [applyShadowIfRequired], which will call
-     *  [setTintColour]/[setApplyShadowIfRequired] before setting the Target, but only make one
-     *  update pass with the new Target.
+     *  You can also pass a [tintColour], [applyShadowIfRequired], and/or [isAod], which will call
+     *  [setTintColour]/[setApplyShadowIfRequired]/[setIsAod] before setting the Target, but only
+     *  make one update pass with the new Target.
      */
     fun setTarget(
         target: SmartspaceTarget?,
         listener: SmartspaceTargetInteractionListener?,
         tintColour: Int? = null,
-        applyShadowIfRequired: Boolean? = null
+        applyShadowIfRequired: Boolean? = null,
+        isAod: Boolean? = null
     ) {
         if(tintColour != null){
             setTintColour(tintColour, false)
@@ -79,16 +87,21 @@ open class SmartspacerView: FrameLayout {
         if(applyShadowIfRequired != null){
             setApplyShadowIfRequired(applyShadowIfRequired, false)
         }
+        if(isAod != null){
+            setIsAod(isAod, false)
+        }
         this.target = target
         this.listener = listener
         val view = createView(
             target ?: generateBlankTarget(),
             listener,
             this.tintColour,
-            this.applyShadowIfRequired
+            this.applyShadowIfRequired,
+            this.isAod
         ) ?: createFallbackFragment(
             this.tintColour,
-            this.applyShadowIfRequired
+            this.applyShadowIfRequired,
+            this.isAod
         ) ?: return
         removeAllViews()
         addView(view)
@@ -112,6 +125,22 @@ open class SmartspacerView: FrameLayout {
         setApplyShadowIfRequired(applyShadowIfRequired, true)
     }
 
+    /**
+     *  Sets whether the [SmartspacerView] is currently being displayed on the Always on Display
+     *  (AoD). This will hide the title and/or subtitle if a Target has required that.
+     */
+    fun setIsAod(isAod: Boolean) {
+        setIsAod(isAod, true)
+    }
+
+    /**
+     *  Set the optional override for creating the [AppWidgetHostView] for RemoteViews Targets. This
+     *  allows injecting custom logic such as Typeface and background overrides.
+     */
+    fun setRemoteViewsAppWidgetHostViewCreator(creator: (Context) -> AppWidgetHostView) {
+        createAppWidgetHostView = creator
+    }
+
     private fun setApplyShadowIfRequired(applyShadowIfRequired: Boolean, reapply: Boolean = true) {
         this.applyShadowIfRequired = applyShadowIfRequired
         if(reapply) {
@@ -130,6 +159,15 @@ open class SmartspacerView: FrameLayout {
         }
     }
 
+    private fun setIsAod(isAod: Boolean, reapply: Boolean = true) {
+        this.isAod = isAod
+        if(reapply){
+            target?.let {
+                setTarget(target, listener)
+            }
+        }
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         target?.let {
@@ -137,11 +175,13 @@ open class SmartspacerView: FrameLayout {
         }
     }
 
+    @SuppressLint("RestrictedApi")
     private fun createView(
         target: SmartspaceTarget,
         listener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadowIfRequired: Boolean
+        applyShadowIfRequired: Boolean,
+        isAod: Boolean
     ): SmartspacerBasePageView<*>? {
         return try {
             val clazz = when {
@@ -186,8 +226,13 @@ open class SmartspacerView: FrameLayout {
                 target,
                 listener,
                 tintColour,
-                applyShadowIfRequired
-            )
+                applyShadowIfRequired,
+                isAod
+            ).also {
+                if (it is SmartspacerRemoteViewsPageView) {
+                    it.setAppWidgetHostViewCreator(createAppWidgetHostView)
+                }
+            }
         }catch (e: Exception) {
             Log.d(TAG, "Failed to create fragment for target ${target.smartspaceTargetId}", e)
             null
@@ -196,9 +241,16 @@ open class SmartspacerView: FrameLayout {
 
     private fun createFallbackFragment(
         tintColour: Int,
-        applyShadowIfRequired: Boolean
+        applyShadowIfRequired: Boolean,
+        isAod: Boolean
     ): SmartspacerBasePageView<*>? {
-        return createView(generateBlankTarget(), null, tintColour, applyShadowIfRequired)
+        return createView(
+            generateBlankTarget(),
+            null,
+            tintColour,
+            applyShadowIfRequired,
+            isAod
+        )
     }
 
     private fun generateBlankTarget(): SmartspaceTarget = SmartspaceTarget(

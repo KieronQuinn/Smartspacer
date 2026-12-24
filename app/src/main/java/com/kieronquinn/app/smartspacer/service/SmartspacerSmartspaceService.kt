@@ -9,7 +9,6 @@ import android.content.IntentFilter
 import android.provider.Settings
 import androidx.lifecycle.lifecycleScope
 import com.kieronquinn.app.smartspacer.BuildConfig
-import com.kieronquinn.app.smartspacer.ISmartspacerCrashListener
 import com.kieronquinn.app.smartspacer.R
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationChannel
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationId
@@ -18,6 +17,7 @@ import com.kieronquinn.app.smartspacer.components.smartspace.DreamSmartspacerSes
 import com.kieronquinn.app.smartspacer.components.smartspace.GlanceableHubSmartspacerSession
 import com.kieronquinn.app.smartspacer.components.smartspace.MediaDataSmartspacerSession
 import com.kieronquinn.app.smartspacer.components.smartspace.SystemSmartspacerSession
+import com.kieronquinn.app.smartspacer.model.ipc.CrashListenerEvent
 import com.kieronquinn.app.smartspacer.receivers.DailyUpdateAlarmReceiver.Companion.INTENT_DAY_CHANGED
 import com.kieronquinn.app.smartspacer.receivers.SafeModeReceiver
 import com.kieronquinn.app.smartspacer.repositories.CompatibilityRepository
@@ -29,6 +29,7 @@ import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceConfig
 import com.kieronquinn.app.smartspacer.sdk.model.UiSurface
 import com.kieronquinn.app.smartspacer.sdk.utils.applySecurity
 import com.kieronquinn.app.smartspacer.utils.extensions.broadcastReceiverAsFlow
+import com.kieronquinn.app.smartspacer.utils.extensions.crashListener
 import com.kieronquinn.app.smartspacer.utils.extensions.getDarkMode
 import com.kieronquinn.app.smartspacer.utils.extensions.getDefaultSmartspaceComponent
 import com.kieronquinn.app.smartspacer.utils.extensions.observerAsFlow
@@ -38,11 +39,12 @@ import com.kieronquinn.app.smartspacer.utils.extensions.toSystemSmartspaceTarget
 import com.kieronquinn.app.smartspacer.utils.extensions.whenCreated
 import com.kieronquinn.app.smartspacer.utils.smartspace.LifecycleSmartspaceService
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
@@ -93,21 +95,13 @@ class SmartspacerSmartspaceService : LifecycleSmartspaceService() {
 
     private var lastTargets = HashMap<String, List<SystemSmartspaceTarget>>()
 
-    private val packageCrashes = callbackFlow {
-        shizuku.runWithService {
-            it.setCrashListener(object : ISmartspacerCrashListener.Stub() {
-                override fun onPackageCrashed(packageName: String) {
-                    trySend(packageName)
-                }
-
-                override fun onAsiStopped() {
-                    systemSmartspace.onAsiStopped()
-                }
-            })
-        }
-        awaitClose {
-            shizuku.runWithServiceIfAvailable {
-                it.setCrashListener(null)
+    private val packageCrashes = channelFlow {
+        shizuku.shizukuService.flatMapLatest {
+            it?.crashListener() ?: emptyFlow()
+        }.collect {
+            when (it) {
+                is CrashListenerEvent.OnPackageCrashed -> trySend(it.packageName)
+                is CrashListenerEvent.OnAsiStopped -> systemSmartspace.onAsiStopped()
             }
         }
     }

@@ -38,7 +38,15 @@ class WidgetListClickReceiver: BroadcastReceiver() {
                 RemoteOnClickResponse.RemoteResponse(it)
             }
         when {
-            extraIntent != null -> context.sendBroadcast(extraIntent)
+            extraIntent != null -> {
+                try {
+                    context.startActivity(extraIntent.apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    })
+                } catch (_: Exception) {
+                    context.sendBroadcast(extraIntent)
+                }
+            }
             remoteResponse != null -> remoteResponse.pendingIntent?.sendSafely()
         }
     }

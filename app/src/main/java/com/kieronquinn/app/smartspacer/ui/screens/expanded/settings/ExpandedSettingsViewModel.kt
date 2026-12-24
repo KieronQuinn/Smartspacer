@@ -10,6 +10,7 @@ import com.kieronquinn.app.smartspacer.repositories.SearchRepository.SearchApp
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedBackground
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedHideAddButton
+import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedMonetWidgetBackground
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.ExpandedOpenMode
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository.TintColour
 import com.kieronquinn.app.smartspacer.ui.base.BaseViewModel
@@ -39,6 +40,7 @@ abstract class ExpandedSettingsViewModel(scope: CoroutineScope?): BaseViewModel(
     abstract fun onCloseWhenLockedChanged(enabled: Boolean)
     abstract fun onBackgroundModeChanged(mode: ExpandedBackground)
     abstract fun onUseGoogleSansChanged(enabled: Boolean)
+    abstract fun onMonetBackgroundChanged(monet: ExpandedMonetWidgetBackground)
     abstract fun onXposedEnabledChanged(context: Context, enabled: Boolean)
     abstract fun onHideAddChanged(hideAdd: ExpandedHideAddButton)
     abstract fun onMultiColumnChanged(enabled: Boolean)
@@ -60,6 +62,7 @@ abstract class ExpandedSettingsViewModel(scope: CoroutineScope?): BaseViewModel(
             val closeWhenLocked: Boolean,
             val backgroundMode: ExpandedBackground,
             val widgetsUseGoogleSans: Boolean,
+            val widgetsUseMonet: ExpandedMonetWidgetBackground,
             val xposedAvailable: Boolean,
             val xposedEnabled: Boolean,
             val hideAdd: ExpandedHideAddButton,
@@ -89,6 +92,7 @@ class ExpandedSettingsViewModelImpl(
     private val closeWhenLocked = settings.expandedCloseWhenLocked
     private val backgroundMode = settings.expandedBackground
     private val widgetsUseGoogleSans = settings.expandedWidgetUseGoogleSans
+    private val widgetsUseMonet = settings.expandedWidgetUseMonetBackground
     private val hideAddButton = settings.expandedHideAddButton
     private val xposedEnabled = settings.expandedXposedEnabled
     private val multiColumn = settings.expandedMultiColumnEnabled
@@ -131,8 +135,9 @@ class ExpandedSettingsViewModelImpl(
         booleanOptions,
         tintColour.asFlow(),
         backgroundMode.asFlow(),
-        hideAddButton.asFlow()
-    ) { booleanOptions, tint, background, hideAdd ->
+        hideAddButton.asFlow(),
+        widgetsUseMonet.asFlow()
+    ) { booleanOptions, tint, background, hideAdd, monet ->
         Options(
             tint,
             booleanOptions[0],
@@ -141,7 +146,8 @@ class ExpandedSettingsViewModelImpl(
             hideAdd,
             booleanOptions[2],
             booleanOptions[3],
-            booleanOptions[4]
+            booleanOptions[4],
+            monet
         )
     }
 
@@ -163,6 +169,7 @@ class ExpandedSettingsViewModelImpl(
             options.closeWhenLocked,
             options.backgroundMode,
             options.widgetsUseGoogleSans,
+            options.widgetsUseMonet,
             xposed,
             open.third,
             options.hideAddButton,
@@ -238,6 +245,12 @@ class ExpandedSettingsViewModelImpl(
         }
     }
 
+    override fun onMonetBackgroundChanged(monet: ExpandedMonetWidgetBackground) {
+        vmScope.launch {
+            widgetsUseMonet.set(monet)
+        }
+    }
+
     override fun onXposedEnabledChanged(context: Context, enabled: Boolean) {
         vmScope.launch {
             xposedEnabled.set(enabled)
@@ -281,7 +294,8 @@ class ExpandedSettingsViewModelImpl(
         val hideAddButton: ExpandedHideAddButton,
         val multiColumn: Boolean,
         val complicationsFirst: Boolean,
-        val showShadow: Boolean
+        val showShadow: Boolean,
+        val widgetsUseMonet: ExpandedMonetWidgetBackground
     )
 
 }

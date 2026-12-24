@@ -29,9 +29,10 @@ class SmartspacerHeadToHeadTemplatePageView(context: Context): SmartspacerBaseTe
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         val template = target.templateData as HeadToHeadTemplateData
         template.headToHeadTitle?.let {
             binding.smartspacePageHeadToHeadTitle.setText(it, tintColour)

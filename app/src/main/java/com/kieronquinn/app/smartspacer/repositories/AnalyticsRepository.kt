@@ -7,6 +7,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.crashlytics.setCustomKeys
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 /**
  *  Controls whether Firebase Crashlytics + Analytics are enabled based on the setting, which is
@@ -23,6 +24,7 @@ class AnalyticsRepositoryImpl(
     private val scope = MainScope()
 
     private fun setupState() = scope.launch {
+        yield()
         settingsRepository.analyticsEnabled.asFlow().collect {
             FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(it)
             FirebaseCrashlytics.getInstance().apply {

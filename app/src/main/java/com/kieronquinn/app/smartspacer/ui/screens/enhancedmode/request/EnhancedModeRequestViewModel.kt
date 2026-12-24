@@ -12,6 +12,7 @@ import com.kieronquinn.app.smartspacer.repositories.ShizukuServiceRepository.Shi
 import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository
 import com.kieronquinn.app.smartspacer.ui.base.BaseViewModel
 import com.kieronquinn.app.smartspacer.utils.extensions.getShizukuInstallIntent
+import com.kieronquinn.app.smartspacer.utils.extensions.getShizukuPackage
 import com.kieronquinn.app.smartspacer.utils.extensions.isPackageInstalled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import rikka.shizuku.ShizukuProvider
 
 abstract class EnhancedModeRequestViewModel(scope: CoroutineScope?): BaseViewModel(scope) {
 
@@ -52,6 +52,7 @@ class EnhancedModeRequestViewModelImpl(
 ): EnhancedModeRequestViewModel(scope) {
 
     private val packageManager = context.packageManager
+    private val shizukuPackage = context.getShizukuPackage()
 
     override val state = shizukuServiceRepository.isReady.mapLatest {
         val result = shizukuServiceRepository.runWithService {
@@ -81,7 +82,7 @@ class EnhancedModeRequestViewModelImpl(
     }.flowOn(Dispatchers.IO).stateIn(vmScope, SharingStarted.Eagerly, State.Requesting)
 
     private fun isShizukuInstalled(): Boolean {
-        return packageManager.isPackageInstalled(ShizukuProvider.MANAGER_APPLICATION_ID)
+        return packageManager.isPackageInstalled(shizukuPackage)
     }
 
     override fun onGetShizukuClicked(context: Context, isSetup: Boolean) {
@@ -110,9 +111,8 @@ class EnhancedModeRequestViewModelImpl(
 
     override fun onOpenShizukuClicked(isSetup: Boolean) {
         vmScope.launch {
-            val intent = packageManager.getLaunchIntentForPackage(
-                ShizukuProvider.MANAGER_APPLICATION_ID
-            ) ?: return@launch
+            val intent = packageManager.getLaunchIntentForPackage(shizukuPackage)
+                ?: return@launch
             if(isSetup) {
                 setupNavigation.navigate(intent)
             }else{

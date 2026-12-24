@@ -34,11 +34,11 @@ import com.kieronquinn.app.smartspacer.databinding.ItemExpandedTargetBinding
 import com.kieronquinn.app.smartspacer.databinding.ItemExpandedWidgetBinding
 import com.kieronquinn.app.smartspacer.repositories.ExpandedRepository
 import com.kieronquinn.app.smartspacer.repositories.ExpandedRepository.CustomExpandedAppWidgetConfig
-import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository
 import com.kieronquinn.app.smartspacer.sdk.client.views.base.SmartspacerBasePageView.SmartspaceTargetInteractionListener
 import com.kieronquinn.app.smartspacer.ui.screens.expanded.BaseExpandedAdapter.ExpandedAdapterListener
 import com.kieronquinn.app.smartspacer.ui.screens.expanded.BaseExpandedAdapter.ViewHolder
 import com.kieronquinn.app.smartspacer.ui.views.LifecycleAwareRecyclerView
+import com.kieronquinn.app.smartspacer.ui.views.appwidget.ExpandedAppWidgetHostView
 import com.kieronquinn.app.smartspacer.utils.extensions.apply
 import com.kieronquinn.app.smartspacer.utils.extensions.dip
 import com.kieronquinn.app.smartspacer.utils.extensions.isDarkMode
@@ -47,7 +47,6 @@ import com.kieronquinn.app.smartspacer.utils.extensions.whenResumed
 import com.kieronquinn.app.smartspacer.utils.remoteviews.WidgetContextWrapper
 import com.kieronquinn.monetcompat.core.MonetCompat
 import org.koin.core.component.inject
-import com.kieronquinn.monetcompat.R as MonetcompatR
 
 class ExpandedAdapter(
     recyclerView: LifecycleAwareRecyclerView,
@@ -284,6 +283,9 @@ class ExpandedAdapter(
 
     private fun ViewHolder.Target.setup(target: Item.Target) = with(binding) {
         val tintColour = getTintColour(target.isDark)
+        itemExpandedTargetTarget.setRemoteViewsAppWidgetHostViewCreator { _ ->
+            ExpandedAppWidgetHostView(widgetContext)
+        }
         itemExpandedTargetTarget.setTarget(
             target.target,
             targetInteractionListener,

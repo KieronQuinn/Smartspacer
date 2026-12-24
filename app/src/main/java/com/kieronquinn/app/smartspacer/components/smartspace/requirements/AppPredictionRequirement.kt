@@ -7,7 +7,11 @@ import com.google.gson.annotations.SerializedName
 import com.kieronquinn.app.smartspacer.R
 import com.kieronquinn.app.smartspacer.components.notifications.NotificationId
 import com.kieronquinn.app.smartspacer.model.database.RequirementDataType
-import com.kieronquinn.app.smartspacer.repositories.*
+import com.kieronquinn.app.smartspacer.repositories.DataRepository
+import com.kieronquinn.app.smartspacer.repositories.NotificationRepository
+import com.kieronquinn.app.smartspacer.repositories.PredictionRepository
+import com.kieronquinn.app.smartspacer.repositories.ShizukuServiceRepository
+import com.kieronquinn.app.smartspacer.repositories.SmartspacerSettingsRepository
 import com.kieronquinn.app.smartspacer.sdk.model.Backup
 import com.kieronquinn.app.smartspacer.sdk.model.CompatibilityState
 import com.kieronquinn.app.smartspacer.sdk.provider.SmartspacerRequirementProvider
@@ -19,7 +23,7 @@ import org.koin.android.ext.android.inject
 
 class AppPredictionRequirement: SmartspacerRequirementProvider() {
 
-    private val appPrediction by inject<AppPredictionRepository>()
+    private val appPrediction by inject<PredictionRepository>()
     private val notificationRepository by inject<NotificationRepository>()
     private val shizukuServiceRepository by inject<ShizukuServiceRepository>()
     private val settingsRepository by inject<SmartspacerSettingsRepository>()

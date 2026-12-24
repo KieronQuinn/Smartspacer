@@ -137,7 +137,8 @@ class SetupWidgetViewModelImpl(
                 UiSurface.HOMESCREEN,
                 TintColour.AUTOMATIC,
                 multiPage = true,
-                showControls = true
+                showControls = true,
+                useTrampolineActivity = false
             )
         }
     }

@@ -490,5 +490,7 @@ fun RemoteViews.copyAsRoot(): RemoteViews {
 }
 
 private var RemoteViews.isRoot: Boolean
-    get() = mIsRoot.getBoolean(this)
-    set(value) = mIsRoot.setBoolean(this, value)
+    get() = try { mIsRoot.getBoolean(this) } catch (_: Exception) { false }
+    set(value) {
+        try { mIsRoot.setBoolean(this, value) } catch (_: Exception) {}
+    }

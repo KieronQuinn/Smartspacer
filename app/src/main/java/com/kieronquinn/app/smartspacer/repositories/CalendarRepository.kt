@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.jetbrains.annotations.VisibleForTesting
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -375,6 +376,7 @@ class CalendarRepositoryImpl(
     }
 
     private fun setupCalendarListeners() = scope.launch {
+        yield()
         calendarListeners.collect {
             allCalendarEvents[it.data.id] = it
             updateActiveCalendarEvents()

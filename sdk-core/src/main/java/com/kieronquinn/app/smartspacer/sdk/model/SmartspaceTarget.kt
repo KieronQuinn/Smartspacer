@@ -11,8 +11,6 @@ import android.widget.RemoteViews
 import androidx.annotation.RestrictTo
 import androidx.core.os.bundleOf
 import com.kieronquinn.app.smartspacer.sdk.annotations.LimitedNativeSupport
-import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceTarget.Companion.FEATURE_UNDEFINED
-import com.kieronquinn.app.smartspacer.sdk.model.SmartspaceTarget.Companion.FEATURE_UPCOMING_ALARM
 import com.kieronquinn.app.smartspacer.sdk.model.expanded.ExpandedState
 import com.kieronquinn.app.smartspacer.sdk.model.uitemplatedata.BaseTemplateData
 import com.kieronquinn.app.smartspacer.sdk.model.uitemplatedata.CarouselTemplateData
@@ -393,7 +391,7 @@ data class SmartspaceTarget(
 
     /**
      *  Hides this Target's title when showing on the Always on Display. This only works in Native
-     *  Smartspace, and may not be supported by all OEMs.
+     *  Smartspace and the Smartspacer SDK, and may not be supported by all OEMs.
      */
     @LimitedNativeSupport
     var hideTitleOnAod
@@ -406,7 +404,7 @@ data class SmartspaceTarget(
 
     /**
      *  Hides this Target's subtitle when showing on the Always on Display. This only works in
-     *  Native Smartspace, and may not be supported by all OEMs.
+     *  Native Smartspace and the Smartspacer SDK, and may not be supported by all OEMs.
      */
     @LimitedNativeSupport
     var hideSubtitleOnAod

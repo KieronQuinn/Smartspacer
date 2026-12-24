@@ -387,6 +387,14 @@
         </receiver>
 
         <receiver
+            android:name=".receivers.PackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".receivers.AlarmRequirementChangeReceiver"
             android:exported="false">
             <intent-filter>
@@ -1032,10 +1040,6 @@
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope"/>
-
-        <activity android:name=".ui.activities.TestActivity"
-            android:theme="@style/Theme.Smartspacer"
-            android:exported="true"/>
 
     </application>
 

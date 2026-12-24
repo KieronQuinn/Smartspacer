@@ -73,6 +73,13 @@ class NotificationWidgetSettingsFragment: BaseSettingsFragment(), BackAvailable 
                 getText(R.string.notification_widget_notifications_disabled),
                 viewModel::onNotificationsClicked
             ).takeUnless { notificationsEnabled },
+            GenericSettingsItem.SwitchSetting(
+                trampoline,
+                getText(R.string.notification_widget_trampoline_title),
+                getText(R.string.notification_widget_trampoline_description),
+                ContextCompat.getDrawable(requireContext(), R.drawable.ic_edit_open_external),
+                onChanged = viewModel::onTrampolineActivityChanged
+            ).takeIf { enabled },
             GenericSettingsItem.Dropdown(
                 getString(R.string.notification_widget_tint_title),
                 getString(R.string.notification_widget_tint_content, getString(tintColour.labelAlt)),

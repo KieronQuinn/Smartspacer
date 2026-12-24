@@ -11,8 +11,10 @@ import com.kieronquinn.app.smartspacer.ISmartspacerShizukuService
 import com.kieronquinn.app.smartspacer.ISmartspacerSuiService
 import com.kieronquinn.app.smartspacer.repositories.ShizukuServiceRepository.ShizukuServiceResponse
 import com.kieronquinn.app.smartspacer.repositories.ShizukuServiceRepository.ShizukuServiceResponse.FailureReason
+import com.kieronquinn.app.smartspacer.service.SmartspacerBackgroundService
 import com.kieronquinn.app.smartspacer.service.SmartspacerShizukuService
 import com.kieronquinn.app.smartspacer.service.SmartspacerSuiService
+import com.kieronquinn.app.smartspacer.utils.extensions.getShizukuPackage
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +32,6 @@ import kotlinx.coroutines.withTimeout
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import rikka.shizuku.Shizuku
-import rikka.shizuku.ShizukuProvider.MANAGER_APPLICATION_ID
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
@@ -82,7 +83,7 @@ interface ShizukuServiceRepository {
 }
 
 class ShizukuServiceRepositoryImpl(
-    context: Context,
+    private val context: Context,
     private val settingsRepository: SmartspacerSettingsRepository
 ): ShizukuServiceRepository, KoinComponent {
 
@@ -171,6 +172,7 @@ class ShizukuServiceRepositoryImpl(
         assertReady()
     }.onEach {
         if(it){
+            SmartspacerBackgroundService.startServiceIfNeeded(context)
             systemSmartspaceRepository.showNativeStartReminderIfNeeded()
             updateUsernameIfNeeded()
             //Start the service if required
@@ -292,8 +294,9 @@ class ShizukuServiceRepositoryImpl(
     }
 
     override suspend fun shouldShowVersionOutdatedDialog(): Boolean {
+        val shizukuPackage = context.getShizukuPackage()
         val version = try {
-            packageManager.getPackageInfo(MANAGER_APPLICATION_ID, 0).longVersionCode
+            packageManager.getPackageInfo(shizukuPackage, 0).longVersionCode
         } catch (e: PackageManager.NameNotFoundException) {
             return false
         }
@@ -303,8 +306,9 @@ class ShizukuServiceRepositoryImpl(
 
     override fun onIgnoreVersion() {
         scope.launch {
+            val shizukuPackage = context.getShizukuPackage()
             val version = try {
-                packageManager.getPackageInfo(MANAGER_APPLICATION_ID, 0).longVersionCode
+                packageManager.getPackageInfo(shizukuPackage, 0).longVersionCode
             } catch (e: PackageManager.NameNotFoundException) {
                 -1
             }

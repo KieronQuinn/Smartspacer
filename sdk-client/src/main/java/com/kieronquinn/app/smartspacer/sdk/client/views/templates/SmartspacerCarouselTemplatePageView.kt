@@ -33,9 +33,10 @@ class SmartspacerCarouselTemplatePageView(context: Context): SmartspacerBaseTemp
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         val templateData = target.templateData as CarouselTemplateData
         val item1 = templateData.carouselItems.getOrNull(0)
         val item2 = templateData.carouselItems.getOrNull(1)

@@ -33,7 +33,8 @@ class RemoteViewsSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         remoteViews.removeAllViews(R.id.smartspace_view_root)
         val remoteViewsToApply = target.remoteViews
@@ -46,7 +47,8 @@ class RemoteViewsSmartspaceView(
             context,
             R.id.smartspace_view_root,
             target.headerAction,
-            isList
+            isList,
+            useTrampolineActivity
         )
         return remoteViews.addView(
             R.id.smartspace_view_root,
@@ -58,12 +60,13 @@ class RemoteViewsSmartspaceView(
         context: Context,
         id: Int,
         action: SmartspaceAction?,
-        isList: Boolean
+        isList: Boolean,
+        useTrampolineActivity: Boolean
     ) {
         val intent = SmartspacerWidgetClickReceiver.createIntent(
             context, target.smartspaceTargetId, surface, smartspaceAction = action?.stripData()
         )
-        setOnClickIntent(context, target.smartspaceTargetId, id, intent, isList)
+        setOnClickIntent(context, target.smartspaceTargetId, id, intent, isList, useTrampolineActivity)
     }
 
 }

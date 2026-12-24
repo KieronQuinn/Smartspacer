@@ -47,9 +47,10 @@ class SmartspacerCardImagesPageView(context: Context): SmartspacerBaseTemplatePa
         target: SmartspaceTarget,
         interactionListener: SmartspaceTargetInteractionListener?,
         tintColour: Int,
-        applyShadow: Boolean
+        applyShadow: Boolean,
+        isAod: Boolean
     ) {
-        super.setTarget(target, interactionListener, tintColour, applyShadow)
+        super.setTarget(target, interactionListener, tintColour, applyShadow, isAod)
         val template = target.templateData as SubImageTemplateData
         val aspectRatio = template.subImageAction?.extras
             ?.getString(IMAGE_DIMENSION_RATIO) ?: DEFAULT_ASPECT_RATIO

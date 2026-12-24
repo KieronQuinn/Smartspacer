@@ -61,5 +61,10 @@
         <item name="android:paddingStart">4dp</item>
         <item name="android:paddingEnd">4dp</item>
     </style>
+
+    <style name="PageIndicatorDotsTheme">
+        <item name="pageIndicatorDotColor">?android:textColorPrimary</item>
+        <item name="android:colorEdgeEffect">?android:textColorPrimary</item>
+    </style>
     
 </resources>

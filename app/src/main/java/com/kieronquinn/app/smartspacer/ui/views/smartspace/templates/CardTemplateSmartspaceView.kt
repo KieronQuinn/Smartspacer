@@ -28,7 +28,8 @@ class CardTemplateSmartspaceView(
         subtitleSize: Float,
         featureSize: Float,
         isList: Boolean,
-        overflowIntent: Intent?
+        overflowIntent: Intent?,
+        useTrampolineActivity: Boolean
     ) {
         super.apply(
             context,
@@ -41,6 +42,7 @@ class CardTemplateSmartspaceView(
             featureSize,
             isList,
             overflowIntent,
+            useTrampolineActivity
         )
         template.subCardIcon.let {
             remoteViews.setImageViewIcon(R.id.smartspace_view_card_icon, it.tintIfNeeded(textColour))

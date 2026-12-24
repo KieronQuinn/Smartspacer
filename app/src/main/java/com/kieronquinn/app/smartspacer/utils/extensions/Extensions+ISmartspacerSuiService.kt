@@ -3,12 +3,9 @@ package com.kieronquinn.app.smartspacer.utils.extensions
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.os.RemoteException
 import androidx.core.content.ContextCompat
-import com.kieronquinn.app.smartspacer.IRunningAppObserver
 import com.kieronquinn.app.smartspacer.ISmartspacerSuiService
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.callbackFlow
+import com.kieronquinn.app.smartspacer.model.ipc.ProcessObserverEvent
 
 /**
  *  Sends a broadcast of [intent] as root.
@@ -20,18 +17,6 @@ fun ISmartspacerSuiService.sendBroadcast(context: Context, intent: Intent) {
     return sendPrivilegedBroadcast(applicationThread.asBinder(), attributionTag, intent)
 }
 
-fun ISmartspacerSuiService.runningApp() = callbackFlow {
-    val observer = object: IRunningAppObserver.Stub() {
-        override fun onRunningAppChanged(packageName: String) {
-            trySend(packageName)
-        }
-    }
-    setProcessObserver(observer)
-    awaitClose {
-        try {
-            setProcessObserver(null)
-        }catch (e: RemoteException){
-            //Process died
-        }
-    }
+fun ISmartspacerSuiService.processObserver() = ipcCallbackFlow<ProcessObserverEvent> {
+    processObserver(it)
 }

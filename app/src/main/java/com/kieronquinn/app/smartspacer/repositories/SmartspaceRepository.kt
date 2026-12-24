@@ -1,7 +1,6 @@
 package com.kieronquinn.app.smartspacer.repositories
 
 import android.content.Context
-import android.content.Intent
 import com.kieronquinn.app.smartspacer.components.smartspace.compat.TargetMergerRegular
 import com.kieronquinn.app.smartspacer.components.smartspace.compat.TargetMergerSplit
 import com.kieronquinn.app.smartspacer.components.smartspace.complications.DefaultComplication
@@ -44,6 +43,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
 import org.jetbrains.annotations.VisibleForTesting
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -464,24 +464,28 @@ class SmartspaceRepositoryImpl(
     }
 
     private fun notifyDefaultHomeTargets() = scope.launch {
+        yield()
         _defaultHomeTargets.collect {
             SmartspacerTargetProvider.notifyChange(context, DefaultTarget::class.java)
         }
     }
 
     private fun notifyDefaultHomeActions() = scope.launch {
+        yield()
         _defaultHomeActions.collect {
             SmartspacerComplicationProvider.notifyChange(context, DefaultComplication::class.java)
         }
     }
 
     private fun notifyDefaultLockTargets() = scope.launch {
+        yield()
         _defaultLockTargets.collect {
             SmartspacerTargetProvider.notifyChange(context, DefaultTarget::class.java)
         }
     }
 
     private fun notifyDefaultLockActions() = scope.launch {
+        yield()
         _defaultLockActions.collect {
             SmartspacerComplicationProvider.notifyChange(context, DefaultComplication::class.java)
         }
@@ -489,9 +493,7 @@ class SmartspaceRepositoryImpl(
 
     private fun toggleTorch() = scope.launch {
         if (isAtLeastBaklava()) {
-            context.startActivity(Intent(context, FlashlightToggleActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
+            context.startActivity(FlashlightToggleActivity.getIntent(context))
         } else {
             shizukuServiceRepository.runWithService { it.toggleTorch() }
         }
@@ -549,6 +551,7 @@ class SmartspaceRepositoryImpl(
     }
 
     private fun setupSmartspaceVisibilityBroadcasts() = scope.launch {
+        yield()
         val packages = combine(
             availableTargets,
             availableComplications

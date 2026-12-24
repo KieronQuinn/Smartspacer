@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import rikka.shizuku.ShizukuProvider.MANAGER_APPLICATION_ID
 import java.util.Locale
 import java.util.concurrent.Executor
 import kotlin.math.max
@@ -75,6 +76,16 @@ val Context.isDarkMode: Boolean
             else -> false
         }
     }
+
+fun Context.getShizukuPackage(): String {
+    val shizukuIntent = Intent("rikka.shizuku.intent.action.REQUEST_BINDER")
+    return packageManager.queryBroadcasts(shizukuIntent).mapNotNull {
+        it.activityInfo?.packageName
+    }.firstOrNull {
+        // Exclude stub packages (will fall back to this if none are found)
+        it != MANAGER_APPLICATION_ID
+    } ?: MANAGER_APPLICATION_ID
+}
 
 fun Context.hasPermission(vararg permission: String): Boolean {
     return permission.all { checkCallingOrSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

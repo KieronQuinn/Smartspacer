@@ -80,7 +80,7 @@ fun SmartspaceTarget.toSystemSmartspaceTarget(
         from.widget.clone(::setWidget)
         if (supportsRemoteViews()) {
             @Suppress("NewApi") //Checked above
-            from.remoteViews?.wrap(context, dark)?.copyAsRoot().clone(::setRemoteViews)
+            from.remoteViews?.copyAsRoot()?.wrap(context, dark).clone(::setRemoteViews)
         }
         if(supportsUiTemplate()){
             from.templateData
@@ -172,6 +172,7 @@ fun SmartspaceTarget.fixActionsIfNeeded(context: Context): SmartspaceTarget {
  *  Equivalent to our own SmartspaceTarget.equals, but uses equalsCompat for the actions since
  *  we do more robust checking than the system.
  */
+@Suppress("NewApi")
 fun SystemSmartspaceTarget.equalsCompat(other: Any?): Boolean {
     if(other !is SystemSmartspaceTarget) return false
     if(other.smartspaceTargetId != smartspaceTargetId) return false

@@ -38,6 +38,7 @@ import com.kieronquinn.app.smartspacer.utils.extensions.isAtLeastBaklava
 import com.kieronquinn.app.smartspacer.utils.extensions.isAtLeastU
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -448,6 +449,7 @@ class CompatibilityRepositoryImpl(
     }
 
     private fun setupEnhancedModeNotifications() = scope.launch {
+        yield()
         enhancedMode.collect {
             notifyEnhancedModeChange()
         }
