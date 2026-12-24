@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">Komplikation</string>
     <string name="widget_configuration_material_you_title">\"Material You\"-Stil</string>
     <string name="widget_configuration_material_you_description">Verwende den dynamischen \"Material You\" Stil für das Widget. \n\n<b>Hinweis:</b> Das Aktivieren dieser Option kann bei einigen Zielen zu Größenproblemen führen.</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">Widgets fixieren</string>
     <string name="widget_configuration_pin_description">Fixiere dieses Widget, um spezifische Inhalte anzuzeigen. Nützlich, wenn mehrere Smartspacer-Widgets gestapelt werden, um einen scrollbaren Smartspace zu simulieren.</string>
@@ -705,6 +707,11 @@ Möglicherweise muss auch GPS aktiviert sein, damit Geräte und Verbindungen im 
     <string name="expanded_settings_background_mode_solid">Einfarbig</string>
     <string name="expanded_settings_widgets_use_google_sans_title">Nutze Google Sans in Widgets</string>
     <string name="expanded_settings_widgets_use_google_sans_content">Zwinge Widgets wo möglich Google Sans Text zu verwenden, dies kann bei einigen Widgets zu Layoutproblemen führen</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">Ersetze Google Discover</string>
     <string name="expanded_settings_xposed_enabled_content">Ersetze den Google Discover Feed durch den erweiterten Smartspace.\n<b>Hinweis:</b> Du musst das Xposed-Modul für deinen Launcher oder Google Feed Plugin aktivieren und dann neu starten, damit dies funktioniert.</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">Diese Einstellung erfordert Xposed</string>
@@ -918,6 +925,8 @@ Möglicherweise muss auch GPS aktiviert sein, damit Geräte und Verbindungen im 
     <string name="notification_widget_toggle">Benachrichtigung anzeigen</string>
     <string name="notification_widget_info">Diese Einstellung zeigt als Benachrichtigung <b>begrenzte</b> Smartspacer-Inhalte auf dem Sperrbildschirm an. Nur eine Seite kann angezeigt werden und du musst die Benachrichtigung erweitern, um mehr als grundlegende Inhalte zu sehen.</string>
     <string name="notification_widget_notifications_disabled">Benachrichtigungen sind deaktiviert, sodass diese Einstellung nicht funktioniert. Tippe zum Aktivieren.</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">Farbton</string>
     <string name="notification_widget_tint_content">Die Farbe für Text und Icons in der Benachrichtigung: %1s</string>
     <!-- About Footer -->
