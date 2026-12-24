@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">附件</string>
     <string name="widget_configuration_material_you_title">Material You 风格</string>
     <string name="widget_configuration_material_you_description">为小组件使用动态的 Material You 风格\n\n<b>注意：</b>启用该选项可能为部分对象带来尺寸问题。</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">小部件置顶</string>
     <string name="widget_configuration_pin_description">按此小部件显示特定内容。当堆叠多个 SmartSpace 小部件以模拟可滚动的 Smartspace 体验时有用。</string>
@@ -704,6 +706,11 @@
     <string name="expanded_settings_background_mode_solid">固定颜色</string>
     <string name="expanded_settings_widgets_use_google_sans_title">在小组间中使用 Google Sans 字体</string>
     <string name="expanded_settings_widgets_use_google_sans_content">如果可以，强制小组件使用 Google Sans 字体。在某些小组件上可能会导致布局问题</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">替代 Google Discover</string>
     <string name="expanded_settings_xposed_enabled_content">使用 Smartspacer 扩展面板替代 Google Discover。\n<b>注意：</b>你必须为启动器启用 Xposed 模组或 Google Feed 插件并重启才能使之生效。</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">该选项需要 Xposed</string>
@@ -916,6 +923,8 @@
     <string name="notification_widget_toggle">显示通知</string>
     <string name="notification_widget_info">该选项以通知的方式在锁屏上显示<b>有限数量的</b>Smartspacer 内容。仅可显示但也内容，并且你需要展开通知才能看到基础内容之外的更多信息。</string>
     <string name="notification_widget_notifications_disabled">已禁用通知，因此该选项不会生效。点击开启。</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">着色</string>
     <string name="notification_widget_tint_content">通知文本和图标所使用的颜色：%1s</string>
     <!-- About Footer -->
