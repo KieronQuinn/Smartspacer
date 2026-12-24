@@ -7,4 +7,6 @@
     <string name="smartspace_long_press_popup_settings">Configurações</string>
     <string name="smartspace_long_press_popup_failed_to_launch">Falha ao iniciar a ação</string>
     <string name="smartspace_toast_could_not_dismiss">Este destaque não pode ser dispensado</string>
+    <string name="paginate_left">Paginate left</string>
+    <string name="paginate_right">Paginate right</string>
 </resources>
