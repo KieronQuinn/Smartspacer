@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">複雜功能</string>
     <string name="widget_configuration_material_you_title">Material You 樣式</string>
     <string name="widget_configuration_material_you_description">為小工具使用動態 Material You 樣式\n\n<b>注意：</b>啟用此選項可能會導致部分目標出現尺寸問題。</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">Widget Pinning</string>
     <string name="widget_configuration_pin_description">Pin this widget to show specific content. Useful when stacking multiple Smartspacer widgets to simulate a scrollable Smartspace experience.</string>
@@ -704,6 +706,11 @@
     <string name="expanded_settings_background_mode_solid">單色</string>
     <string name="expanded_settings_widgets_use_google_sans_title">在小工具中使用 Google Sans 字體</string>
     <string name="expanded_settings_widgets_use_google_sans_content">強制小工具在可能的情況下使用 Google Sans 文字，這可能會導致某些小工具的佈局問題</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">取代Google探索</string>
     <string name="expanded_settings_xposed_enabled_content">將Google Discover feed更換為Expanded Smartspace。\n<b>注意：</b>您必須啟用啟動器的Xposed模組或Google Feed外掛程式，然後再重新開機才能運作。</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">此選項需要Xposed</string>
@@ -917,6 +924,8 @@
     <string name="notification_widget_toggle">顯示通知</string>
     <string name="notification_widget_info">此選項在鎖定螢幕上以通知形式顯示 <b>受限的</b>Smartspacer內容。只能顯示一頁，您需要展開通知才能看到基本內容以上的內容。</string>
     <string name="notification_widget_notifications_disabled">通知已停用，因此此選項無法運作。點選啟用。</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">色調</string>
     <string name="notification_widget_tint_content">通知中的文字和圖示要使用的顏色：%1s</string>
     <!-- About Footer -->

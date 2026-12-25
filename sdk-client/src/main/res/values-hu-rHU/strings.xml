@@ -7,4 +7,6 @@
     <string name="smartspace_long_press_popup_settings">Beállítások</string>
     <string name="smartspace_long_press_popup_failed_to_launch">Nem sikerült futtatni a műveletet</string>
     <string name="smartspace_toast_could_not_dismiss">Ez a cél nem tüntethető el</string>
+    <string name="paginate_left">Paginate left</string>
+    <string name="paginate_right">Paginate right</string>
 </resources>

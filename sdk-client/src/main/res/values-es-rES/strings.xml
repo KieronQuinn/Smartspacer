@@ -7,4 +7,6 @@
     <string name="smartspace_long_press_popup_settings">Configuración</string>
     <string name="smartspace_long_press_popup_failed_to_launch">Error al iniciar la acción</string>
     <string name="smartspace_toast_could_not_dismiss">Este objetivo no puede ser descartado</string>
+    <string name="paginate_left">Paginate left</string>
+    <string name="paginate_right">Paginate right</string>
 </resources>

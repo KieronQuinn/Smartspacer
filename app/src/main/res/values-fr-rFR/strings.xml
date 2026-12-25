@@ -18,9 +18,9 @@
     <string name="bottom_nav_settings">Paramètres</string>
     <string name="toast_restricted_mode">Autorisez les paramètres restreints en ouvrant le menu « ... »</string>
     <string name="restricted_mode_content_accessibility">Depuis Android 13, Google interdit par défaut l\'accès aux services d\'accessibilité aux applications téléchargées en dehors du Play Store en forçant une vérification de sécurité dans les paramètres.\n\n<b>Si vous n\'arrivez pas à activer le service d\'accessibilité, vous devez ouvrir les Infos sur l\'appli et autoriser les paramètres restreints.</b></string>
-    <string name="restricted_mode_content_warning_accessibility"><![CDATA[Depuis Android 14, Google interdit l\'accès aux services d\'accessibilité aux applications installées par le Programme d\'installation du kit.<br><br><b>Si un message vous indique que les paramètres sont restreints, vous devez alors désinstaller Smartspacer et le réinstaller à l\'aider d\'une application utilisant l\'installation par session comme <a href="https://play.google.com/store/apps/details?id=com.aefyr.sai">Split APKs Installer (SAI)</a> ou <a href="https://play.google.com/store/apps/details?id=com.apkmirror.helper.prod">l\'application APKMirror</a>. Vous DEVEZ désinstaller l\'application AVANT de la réinstaller.<br><br></b>Un autre moyen de procéder est d\'activer le mode amélioré (nécessite Shizuku ou un accès root).]]></string>
+    <string name="restricted_mode_content_warning_accessibility"><![CDATA[Depuis Android 14, Google interdit l'accès aux services d'accessibilité aux applications installées par le Programme d'installation du kit.<br><br><b>Si un message vous indique que les paramètres sont restreints, vous devez alors désinstaller Smartspacer et le réinstaller à l'aider d'une application utilisant l'installation par session comme <a href="https://play.google.com/store/apps/details?id=com.aefyr.sai">Split APKs Installer (SAI)</a> ou <a href="https://play.google.com/store/apps/details?id=com.apkmirror.helper.prod">l'application APKMirror</a>. Vous DEVEZ désinstaller l'application AVANT de la réinstaller.<br><br></b>Un autre moyen de procéder est d'activer le mode amélioré (nécessite Shizuku ou un accès root).]]></string>
     <string name="restricted_mode_content_notification">Depuis Android 13, Google interdit par défaut l\'accès aux notifications aux applications téléchargées en dehors du Play Store en forçant une vérification de sécurité dans les paramètres.\n\n<b>Si vous n\'arrivez pas à accorder l\'accès aux notifications, vous devez ouvrir les Infos sur l\'appli et autoriser les paramètres restreints.</b></string>
-    <string name="restricted_mode_content_warning_notification"><![CDATA[Depuis Android 14, Google interdit l\'accès aux notifications aux applications installées par le Programme d\'installation du kit.<br><br><b>Si un message vous indique que les paramètres sont restreints, vous devez alors désinstaller Smartspacer et le réinstaller à l\'aider d\'une application utilisant l\'installation par session comme <a href="https://play.google.com/store/apps/details?id=com.aefyr.sai">Split APKs Installer (SAI)</a> ou <a href="https://play.google.com/store/apps/details?id=com.apkmirror.helper.prod">l\'application APKMirror</a>. Vous DEVEZ désinstaller l\'application AVANT de la réinstaller.<br><br></b>Un autre moyen de procéder est d\'activer le mode amélioré (nécessite Shizuku ou un accès root).]]></string>
+    <string name="restricted_mode_content_warning_notification"><![CDATA[Depuis Android 14, Google interdit l'accès aux notifications aux applications installées par le Programme d'installation du kit.<br><br><b>Si un message vous indique que les paramètres sont restreints, vous devez alors désinstaller Smartspacer et le réinstaller à l'aider d'une application utilisant l'installation par session comme <a href="https://play.google.com/store/apps/details?id=com.aefyr.sai">Split APKs Installer (SAI)</a> ou <a href="https://play.google.com/store/apps/details?id=com.apkmirror.helper.prod">l'application APKMirror</a>. Vous DEVEZ désinstaller l'application AVANT de la réinstaller.<br><br></b>Un autre moyen de procéder est d'activer le mode amélioré (nécessite Shizuku ou un accès root).]]></string>
     <string name="restricted_mode_button">Ouvrir les Infos sur l\'appli</string>
     <string name="restricted_mode_warning_button">Accorder l\'autorisation avec Shizuku</string>
     <string name="target_sensitive_title">Contenus masqués</string>
@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">Complication</string>
     <string name="widget_configuration_material_you_title">Style Material You</string>
     <string name="widget_configuration_material_you_description">Utilisez le style Material You dynamique dans le widget\n\n<b>Remarque :</b> Activer cette option peut engendrer des problèmes de dimensionnement lorsque certaines cibles sont utilisées.</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">Épinglage du widget</string>
     <string name="widget_configuration_pin_description">Épinglez ce widget pour afficher un contenu donné. Utile pour empiler des widgets Smartspacer afin de simuler un Smartspace défilable.</string>
@@ -491,7 +493,7 @@
     <!-- Setup > Analytics -->
     <string name="setup_analytics_title_short">Collecte de données</string>
     <string name="setup_analytics_title">Données et rapports de plantage</string>
-    <string name="setup_analytics_content"><![CDATA[Smartspacer utilise un grand nombre d\'APIs Android expérimentales et « cachées » qui pourraient mal fonctionner sur certains appareils à cause des personnalisations du fabricant.<br>Pour aider à la correction des bugs, Smartspacer peut envoyer les rapports de plantage à Firebase Crashlytics, avec des données statistiques de base (sur les lancements de l\'application).<br>Toutes ces données sont anonymes et leur collecte est optionnelle. Plus de détails et règles de confidentialité <a href="https://kieronquinn.co.uk/redirect/smartspacer/privacy">ici</a>]]></string>
+    <string name="setup_analytics_content"><![CDATA[Smartspacer utilise un grand nombre d'APIs Android expérimentales et « cachées » qui pourraient mal fonctionner sur certains appareils à cause des personnalisations du fabricant.<br>Pour aider à la correction des bugs, Smartspacer peut envoyer les rapports de plantage à Firebase Crashlytics, avec des données statistiques de base (sur les lancements de l'application).<br>Toutes ces données sont anonymes et leur collecte est optionnelle. Plus de détails et règles de confidentialité <a href="https://kieronquinn.co.uk/redirect/smartspacer/privacy">ici</a>]]></string>
     <string name="setup_analytics_allow">Autoriser</string>
     <string name="setup_analytics_deny">Interdire</string>
     <!-- Setup > Notifications -->
@@ -704,6 +706,11 @@
     <string name="expanded_settings_background_mode_solid">Couleur unie</string>
     <string name="expanded_settings_widgets_use_google_sans_title">Utiliser Google Sans dans les widgets</string>
     <string name="expanded_settings_widgets_use_google_sans_content">Forcer les widgets à utiliser la police Google Sans dès que possible, cela pourrait causer des problèmes de mise en page avec certains widgets</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">Remplacer Google Discover</string>
     <string name="expanded_settings_xposed_enabled_content">Remplacer le flux Google Discover par Smartspace étendu.\n<b>Remarque :</b> Pour activer cette option, vous devez activer le module Xposed pour votre lanceur d\'applications ou pour votre plugin Google Feed, puis redémarrer votre appareil.</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">Cette option requiert Xposed</string>
@@ -916,6 +923,8 @@
     <string name="notification_widget_toggle">Afficher la notification</string>
     <string name="notification_widget_info">Cette option sert à afficher sur l\'écran de verrouillage du contenu Smartspacer <b>limité</b>, prenant la forme d\'une notification. Seule une page peut être affichée, et il vous faudra agrandir la notification pour voir plus d\'informations.</string>
     <string name="notification_widget_notifications_disabled">Les notifications sont désactivées donc cette option ne fonctionnera pas. Appuyez pour activer.</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">Couleur</string>
     <string name="notification_widget_tint_content">Couleur à utiliser pour le texte et les icônes dans la notification : %1s</string>
     <!-- About Footer -->

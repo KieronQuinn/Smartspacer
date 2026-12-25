@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">Bileşen</string>
     <string name="widget_configuration_material_you_title">Material You Stili</string>
     <string name="widget_configuration_material_you_description">Widget için dinamik Material You tasarımını kullanır\n\n<b>Not:</b> Bu ayarı açmak bazı Hedeflerde boyutlandırma bozukluklarına yol açabilir.</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">Widget Sabitleme</string>
     <string name="widget_configuration_pin_description">Bu widget\'ı belirli bir içeriği göstermesi için sabitleyin. Akıcı ve kaydırılabilir bir Smartspace deneyimi yaratmak amacıyla birden fazla Smartspacer widget\'ını üst üste istiflerken çok işe yarar.</string>
@@ -704,6 +706,11 @@
     <string name="expanded_settings_background_mode_solid">Düz Renk</string>
     <string name="expanded_settings_widgets_use_google_sans_title">Widget\'larda Google Sans Kullan</string>
     <string name="expanded_settings_widgets_use_google_sans_content">Mümkün olan yerlerde widget\'ları Google Sans Text yazı tipini kullanmaya zorlar; bu ayar bazı widget\'larda düzen bozukluğuna yol açabilir</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">Google Keşfet\'in Yerine Geç</string>
     <string name="expanded_settings_xposed_enabled_content">Google Keşfet akışını kaldırıp yerine Genişletilmiş Smartspace\'i koyar.\n<b>Not:</b> Bunun çalışması için başlatıcınız veya Google Akışı eklentiniz için Xposed modülünü aktif edip cihazı yeniden başlatmalısınız.</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">Bu seçenek Xposed gerektirir</string>
@@ -916,6 +923,8 @@
     <string name="notification_widget_toggle">Bildirimi Göster</string>
     <string name="notification_widget_info">Bu ayar kilit ekranında <b>kısıtlı</b> bir Smartspacer içeriğini bildirim şeklinde sunar. Yalnızca tek sayfa gösterilebilir ve temel ayrıntıların ötesini görmek için bildirimi genişletmeniz gerekir.</string>
     <string name="notification_widget_notifications_disabled">Bildirimler kapalı olduğundan bu özellik çalışmaz; açmak için dokunun.</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">Renk Tonu</string>
     <string name="notification_widget_tint_content">Bildirimdeki metin ve simgelerin rengi: %1s</string>
     <!-- About Footer -->

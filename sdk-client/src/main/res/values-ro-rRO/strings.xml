@@ -7,4 +7,6 @@
     <string name="smartspace_long_press_popup_settings">Setări</string>
     <string name="smartspace_long_press_popup_failed_to_launch">Lansarea acțiunii a eșuat</string>
     <string name="smartspace_toast_could_not_dismiss">Acest obiectiv nu poate fi respins</string>
+    <string name="paginate_left">Paginate left</string>
+    <string name="paginate_right">Paginate right</string>
 </resources>

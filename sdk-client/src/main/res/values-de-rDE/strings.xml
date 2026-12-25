@@ -7,4 +7,6 @@
     <string name="smartspace_long_press_popup_settings">Einstellungen</string>
     <string name="smartspace_long_press_popup_failed_to_launch">Aktion konnte nicht gestartet werden</string>
     <string name="smartspace_toast_could_not_dismiss">Dieses Ziel kann nicht geschlossen werden</string>
+    <string name="paginate_left">Paginate left</string>
+    <string name="paginate_right">Paginate right</string>
 </resources>

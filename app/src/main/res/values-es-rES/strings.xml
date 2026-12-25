@@ -71,6 +71,8 @@
     <string name="widget_configuration_mock_complication_title">Complicación</string>
     <string name="widget_configuration_material_you_title"></string>
     <string name="widget_configuration_material_you_description">Use dynamic Material You styling for the widget\n\n<b>Note:</b> Enabling this option may cause sizing issues with some Targets.</string>
+    <string name="widget_configuration_use_trampoline_activity_title">Alternative Action Method</string>
+    <string name="widget_configuration_use_trampoline_activity_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests for lock screen widgets</string>
     <!-- Widget Pinning Section -->
     <string name="widget_configuration_pin_title">Widget Pinning</string>
     <string name="widget_configuration_pin_description">Pin this widget to show specific content. Useful when stacking multiple Smartspacer widgets to simulate a scrollable Smartspace experience.</string>
@@ -704,6 +706,11 @@
     <string name="expanded_settings_background_mode_solid">Color sólido</string>
     <string name="expanded_settings_widgets_use_google_sans_title">Usar Google Sans en Widgets</string>
     <string name="expanded_settings_widgets_use_google_sans_content">Forzar a los widgets a usar Google Sans Text siempre que sea posible, esto puede causar problemas de diseño con algunos widgets</string>
+    <string name="expanded_settings_widgets_monet_background_title">Use Material You Background on Widgets</string>
+    <string name="expanded_settings_widgets_monet_background_content">Force widgets to use a Material You background where possible, this may cause theme issues with some widgets: %1s</string>
+    <string name="expanded_settings_widgets_monet_background_disabled">Disabled</string>
+    <string name="expanded_settings_widgets_monet_background_semi_transparent">Semi-transparent</string>
+    <string name="expanded_settings_widgets_monet_background_opaque">Opaque</string>
     <string name="expanded_settings_xposed_enabled_title">Reemplazar Google Discover</string>
     <string name="expanded_settings_xposed_enabled_content">Reemplazar el feed de Google Discover por Smartspace Expandido.\n<b>Nota:</b> Debes activar el módulo Xposed para tu launcher o la extensión para el feed de Google y después reinicia para aplicar los cambios.</string>
     <string name="expanded_settings_xposed_enabled_content_disabled">Esta opción requiere de Xposed</string>
@@ -916,6 +923,8 @@
     <string name="notification_widget_toggle">Mostrar notificación</string>
     <string name="notification_widget_info">Esta opción muestra contenido <b>limitado</b> de Smartspacer en la pantalla de bloqueo, en forma de notificación. Solo una página puede ser mostrada, y necesitas expandir la notificación para ver más que el contenido básico.</string>
     <string name="notification_widget_notifications_disabled">Las notificaciones están desactivadas, así que esta opción no funcionará. Presiona para activarlas.</string>
+    <string name="notification_widget_trampoline_title">Alternative Action Method</string>
+    <string name="notification_widget_trampoline_description">Use an alternative method for performing actions when tapped. This may work better on some devices, but can erroneous unlock requests</string>
     <string name="notification_widget_tint_title">Tono</string>
     <string name="notification_widget_tint_content">Color que se usa para el texto y los iconos en la notificación: %1s</string>
     <!-- About Footer -->
