@@ -3,6 +3,7 @@ package com.kieronquinn.app.smartspacer.components.smartspace.targets
 import android.app.Notification.EXTRA_MEDIA_SESSION
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -218,33 +219,46 @@ class MusicTarget: SmartspacerTargetProvider() {
 
     /**
      *  Loads album art for this Target, if available. If a Bitmap has been provided, use that,
-     *  otherwise try to load the art from a URL, or if not available fall back to no art.
+     *  otherwise try to load the art from a URI ContentResolver can handle. HTTP(S) art is
+     *  skipped rather than fetched, as this runs synchronously; unsupported or unreadable URIs
+     *  fall through to the next source, or to no art.
      */
     private fun MediaMetadata.getAlbumArt(): Bitmap? {
-        return when {
-            containsKey(METADATA_KEY_ART) -> {
-                getBitmap(METADATA_KEY_ART)
+        if(containsKey(METADATA_KEY_ART)){
+            getBitmap(METADATA_KEY_ART)?.let { return it }
+        }
+        getString(METADATA_KEY_ART_URI)?.let { uri ->
+            loadAlbumArt(uri)?.let { return it }
+        }
+        if(containsKey(METADATA_KEY_ALBUM_ART)){
+            getBitmap(METADATA_KEY_ALBUM_ART)?.let { return it }
+        }
+        getString(METADATA_KEY_ALBUM_ART_URI)?.let { uri ->
+            loadAlbumArt(uri)?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     *  Loads album art from a URI, if it is a scheme ContentResolver can handle. HTTP(S) art
+     *  is not fetched, as this runs synchronously; unsupported or unreadable URIs fall back to
+     *  no art instead of breaking the whole Target.
+     */
+    private fun loadAlbumArt(uriString: String): Bitmap? {
+        val uri = Uri.parse(uriString)
+        if(uri.scheme !in setOf(
+                ContentResolver.SCHEME_CONTENT,
+                ContentResolver.SCHEME_FILE,
+                ContentResolver.SCHEME_ANDROID_RESOURCE
+            )){
+            return null
+        }
+        return try {
+            provideContext().contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it)
             }
-            containsKey(METADATA_KEY_ART_URI) && getString(METADATA_KEY_ART_URI) != null -> {
-                val uri = Uri.parse(getString(METADATA_KEY_ART_URI))
-                val inputStream = provideContext().contentResolver.openInputStream(uri)
-                    ?: return null
-                BitmapFactory.decodeStream(inputStream).also {
-                    inputStream.close()
-                }
-            }
-            containsKey(METADATA_KEY_ALBUM_ART) -> {
-                getBitmap(METADATA_KEY_ALBUM_ART)
-            }
-            containsKey(METADATA_KEY_ALBUM_ART_URI) && getString(METADATA_KEY_ALBUM_ART_URI) != null -> {
-                val uri = Uri.parse(getString(METADATA_KEY_ALBUM_ART_URI))
-                val inputStream = provideContext().contentResolver.openInputStream(uri)
-                    ?: return null
-                BitmapFactory.decodeStream(inputStream).also {
-                    inputStream.close()
-                }
-            }
-            else -> null
+        }catch (e: Exception){
+            null
         }
     }
 
